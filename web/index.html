@@ -1,0 +1,215 @@
+<title>Siclef</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;700&display=swap">
+<style>
+/* Layout: one phone-width column. A live birth record on top, the choices below, a fixed "Be born" bar. */
+:root{
+  --bg:#eef0fb; --surface:#ffffff; --ink:#1b1740; --muted:#5d5a80; --line:#d5d6ee;
+  --accent:#5b35e8; --on-accent:#ffffff; --paper:#fff4c9; --paper-ink:#3b2f08; --paper-line:#dcc66b;
+  --bar:#16a37b; --err:#b3261e;
+  --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"Figtree",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12102a; --surface:#1d1a3d; --ink:#efedff; --muted:#aaa6d0; --line:#34305f;
+  --accent:#a48bff; --on-accent:#160f38; --paper:#2f2a1b; --paper-ink:#ffeeb0; --paper-line:#6b5d27;
+  --bar:#3fd3a6; --err:#ff9d95; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12102a; --surface:#1d1a3d; --ink:#efedff; --muted:#aaa6d0; --line:#34305f;
+  --accent:#a48bff; --on-accent:#160f38; --paper:#2f2a1b; --paper-ink:#ffeeb0; --paper-line:#6b5d27;
+  --bar:#3fd3a6; --err:#ff9d95; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:480px;margin:0 auto;padding-block:20px 112px;display:flex;flex-direction:column;gap:20px}
+h1,h2{font-family:var(--display);margin:0;text-wrap:balance}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1}
+header p{margin:2px 0 0;color:var(--muted)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.ghost{background:var(--surface);border:2px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:700;white-space:nowrap}
+.record{background:var(--paper);color:var(--paper-ink);border:2px solid var(--paper-line);outline:1px solid var(--paper-line);outline-offset:-7px;border-radius:6px;padding:20px}
+.record small{display:block;font-weight:700;font-size:13px}
+.record h2{font-size:28px;line-height:1.1;margin:4px 0 12px;overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0}
+dt{opacity:.75}
+dd{margin:0;font-weight:700;min-width:0;overflow-wrap:anywhere}
+.panel{background:var(--surface);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.panel h2{font-size:19px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:360px){.row{grid-template-columns:1fr}}
+label,legend{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:14px;min-width:0}
+input,select{width:100%;background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:500;font-size:16px}
+[aria-invalid="true"]{border-color:var(--err)}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{margin-bottom:6px;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{flex:1 1 auto;position:relative}
+.chips input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.chips span{display:block;text-align:center;border:2px solid var(--line);border-radius:10px;padding:9px 12px}
+.chips input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.chips input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.stat{display:grid;grid-template-columns:90px 1fr 36px;gap:10px;align-items:center;font-size:14px;font-weight:700}
+.track{height:12px;background:var(--bg);border-radius:99px;overflow:hidden}
+.fill{height:100%;background:var(--bar);transition:width .35s}
+.stat output{text-align:right;font-variant-numeric:tabular-nums}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);
+  padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.go{display:block;width:100%;max-width:480px;margin:0 auto;background:var(--accent);color:var(--on-accent);border:0;border-radius:14px;padding:15px;font:800 19px var(--display)}
+.msg{color:var(--err);font-weight:700;margin:0}
+dialog{border:0;border-radius:18px;background:var(--surface);color:var(--ink);padding:24px;width:min(400px,calc(100% - 32px))}
+dialog::backdrop{background:#0a0820b3}
+dialog p{margin:12px 0 18px}
+@media (prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+
+<main>
+  <header>
+    <div><h1>Siclef</h1><p>Live your alt liv3!!</p></div>
+    <button type="button" class="ghost" id="random">Randomize</button>
+  </header>
+
+  <section class="record" aria-live="polite">
+    <small>Certificate of birth</small>
+    <h2 id="rName"></h2>
+    <dl>
+      <dt>Born in</dt><dd id="rPlace"></dd>
+      <dt>Birthday</dt><dd id="rDate"></dd>
+      <dt>Gender</dt><dd id="rGender"></dd>
+      <dt>Family</dt><dd id="rFamily"></dd>
+      <dt>Talent</dt><dd id="rTalent"></dd>
+    </dl>
+  </section>
+
+  <form id="form" class="panel" novalidate>
+    <h2>Who are you?</h2>
+    <div class="row">
+      <label>First name<input id="first" maxlength="20" autocomplete="off"></label>
+      <label>Last name<input id="last" maxlength="20" autocomplete="off"></label>
+    </div>
+    <p class="msg" id="msg" role="alert" hidden></p>
+    <fieldset><legend>Gender</legend><div class="chips" id="gender"></div></fieldset>
+    <div class="row">
+      <label>Country<select id="country"></select></label>
+      <label>City<select id="city"></select></label>
+    </div>
+    <div class="row">
+      <label>Birth month<select id="month"></select></label>
+      <label>Day<select id="day"></select></label>
+    </div>
+    <label>Family background<select id="family"></select></label>
+    <label>Special talent<select id="talent"></select></label>
+  </form>
+
+  <section class="panel">
+    <header><h2>Starting stats</h2><button type="button" class="ghost" id="reroll">Reroll</button></header>
+    <div id="stats" style="display:flex;flex-direction:column;gap:10px"></div>
+  </section>
+</main>
+
+<div class="bar"><button class="go" type="submit" form="form">Be born</button></div>
+
+<dialog id="done">
+  <h2 id="dTitle"></h2>
+  <p id="dText"></p>
+  <button type="button" class="go" id="close">Edit character</button>
+</dialog>
+
+<script>
+const C={ // country: [cities, male, female, last]
+"Bangladesh":["Dhaka,Chattogram,Sylhet,Rajshahi,Khulna","Arif,Tanvir,Rakib,Sabbir","Nusrat,Farzana,Tania,Maliha","Rahman,Hossain,Chowdhury,Ahmed"],
+"India":["Mumbai,Delhi,Kolkata,Bengaluru,Chennai","Aarav,Rohan,Vikram,Arjun","Priya,Ananya,Isha,Meera","Sharma,Patel,Das,Iyer"],
+"Pakistan":["Karachi,Lahore,Islamabad,Peshawar","Hamza,Bilal,Usman,Ali","Ayesha,Hira,Zainab,Sana","Khan,Malik,Qureshi,Butt"],
+"United States":["New York,Los Angeles,Chicago,Houston,Miami","James,Ethan,Mason,Noah","Emma,Olivia,Ava,Chloe","Smith,Johnson,Garcia,Miller"],
+"United Kingdom":["London,Manchester,Birmingham,Glasgow","Oliver,Harry,George,Jack","Amelia,Isla,Freya,Poppy","Taylor,Brown,Wilson,Evans"],
+"Canada":["Toronto,Vancouver,Montreal,Calgary","Liam,Owen,Lucas,Benjamin","Sophie,Charlotte,Maya,Léa","Tremblay,Martin,Roy,Campbell"],
+"Brazil":["São Paulo,Rio de Janeiro,Salvador,Brasília","Miguel,Davi,Pedro,Rafael","Helena,Alice,Beatriz,Laura","Silva,Santos,Oliveira,Souza"],
+"Germany":["Berlin,Munich,Hamburg,Cologne","Felix,Jonas,Leon,Paul","Mia,Hanna,Lina,Clara","Müller,Schmidt,Weber,Becker"],
+"France":["Paris,Lyon,Marseille,Toulouse","Louis,Hugo,Jules,Nathan","Camille,Manon,Inès,Louise","Martin,Bernard,Dubois,Moreau"],
+"Nigeria":["Lagos,Abuja,Kano,Ibadan","Chinedu,Emeka,Tunde,Ibrahim","Adaeze,Ngozi,Funke,Amina","Okafor,Adeyemi,Bello,Eze"],
+"Egypt":["Cairo,Alexandria,Giza,Luxor","Omar,Youssef,Karim,Mostafa","Nour,Salma,Mariam,Farida","Hassan,Ibrahim,Mahmoud,Fathy"],
+"Japan":["Tokyo,Osaka,Kyoto,Sapporo","Haruto,Ren,Yuto,Sora","Yui,Hina,Sakura,Aoi","Sato,Suzuki,Tanaka,Watanabe"],
+"South Korea":["Seoul,Busan,Incheon,Daegu","Minjun,Jiho,Seojun,Doyun","Seoyeon,Jiwoo,Hayoon,Sua","Kim,Lee,Park,Choi"],
+"Mexico":["Mexico City,Guadalajara,Monterrey,Puebla","Santiago,Mateo,Diego,Emiliano","Sofía,Valentina,Regina,Ximena","Hernández,García,López,Martínez"],
+"Australia":["Sydney,Melbourne,Brisbane,Perth","Cooper,Lachlan,Hunter,Archie","Matilda,Ruby,Willow,Zoe","Jones,Williams,Kelly,Walker"]};
+const MONTHS="January,February,March,April,May,June,July,August,September,October,November,December".split(",");
+const DAYS=[31,29,31,30,31,30,31,31,30,31,30,31];
+const GENDERS=["Male","Female","Non-binary"];
+const FAMILY=["Struggling","Working class","Middle class","Wealthy","Filthy rich"];
+const TALENT=["None","Music","Sports","Academics","Art","Acting","Business"];
+const STATS=["Happiness","Health","Smarts","Looks"];
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.random()*a.length|0];
+const list=(i,n)=>C[i][n].split(",");
+const fill=(el,items)=>el.replaceChildren(...items.map(v=>new Option(v,v)));
+let stats=[];
+
+$("gender").innerHTML=GENDERS.map(g=>`<label><input type="radio" name="gender" value="${g}"><span>${g}</span></label>`).join("");
+fill($("country"),Object.keys(C).sort());
+fill($("month"),MONTHS);
+fill($("family"),FAMILY);
+fill($("talent"),TALENT);
+$("stats").innerHTML=STATS.map((s,i)=>`<div class="stat"><span>${s}</span><div class="track"><div class="fill" id="f${i}"></div></div><output id="o${i}"></output></div>`).join("");
+
+const gender=()=>document.querySelector('[name=gender]:checked').value;
+const setGender=g=>document.querySelector(`[name=gender][value="${g}"]`).checked=true;
+function cities(){fill($("city"),list($("country").value,0))}
+function days(){const d=+$("day").value||1,n=DAYS[MONTHS.indexOf($("month").value)];
+  fill($("day"),Array.from({length:n},(_,i)=>i+1));$("day").value=Math.min(d,n)}
+function showStats(){stats.forEach((v,i)=>{$("f"+i).style.width=v+"%";$("o"+i).value=v})}
+function reroll(){stats=STATS.map(()=>20+Math.random()*81|0);showStats();save()}
+function render(){
+  $("rName").textContent=[$("first").value.trim(),$("last").value.trim()].filter(Boolean).join(" ")||"Unnamed baby";
+  $("rPlace").textContent=$("city").value+", "+$("country").value;
+  $("rDate").textContent=$("day").value+" "+$("month").value;
+  $("rGender").textContent=gender();
+  $("rFamily").textContent=$("family").value;
+  $("rTalent").textContent=$("talent").value;
+}
+const FIELDS=["first","last","country","city","month","day","family","talent"];
+function save(){try{const d={stats,gender:gender()};FIELDS.forEach(k=>d[k]=$(k).value);localStorage.setItem("siclef.draft",JSON.stringify(d))}catch(e){}}
+function randomize(){
+  const g=pick(GENDERS);setGender(g);
+  $("country").value=pick(Object.keys(C));cities();
+  const c=$("country").value;
+  $("city").value=pick(list(c,0));
+  $("first").value=pick(list(c,g==="Male"?1:g==="Female"?2:pick([1,2])));
+  $("last").value=pick(list(c,3));
+  $("month").value=pick(MONTHS);days();$("day").value=1+(Math.random()*DAYS[MONTHS.indexOf($("month").value)]|0);
+  $("family").value=pick(FAMILY);$("talent").value=pick(TALENT);
+  clearError();reroll();render();save();
+}
+function clearError(){$("msg").hidden=true;["first","last"].forEach(k=>$(k).removeAttribute("aria-invalid"))}
+function update(e){
+  if(e.target.id==="country")cities();
+  if(e.target.id==="month")days();
+  clearError();render();save();
+}
+$("form").addEventListener("input",update);
+$("form").addEventListener("change",update);
+$("random").onclick=randomize;
+$("reroll").onclick=reroll;
+$("form").addEventListener("submit",e=>{
+  e.preventDefault();
+  const missing=["first","last"].filter(k=>!$(k).value.trim());
+  if(missing.length){
+    missing.forEach(k=>$(k).setAttribute("aria-invalid","true"));
+    $("msg").textContent="Enter a first and last name to be born.";$("msg").hidden=false;
+    $(missing[0]).focus();return;
+  }
+  $("dTitle").textContent="Welcome, "+$("first").value.trim()+"!";
+  $("dText").textContent=`You were born in ${$("city").value}, ${$("country").value} on ${$("day").value} ${$("month").value}. Age 0. The rest of your life is coming in the next update.`;
+  $("done").showModal();
+});
+$("close").onclick=()=>$("done").close();
+
+(function start(){
+  let d=null;try{d=JSON.parse(localStorage.getItem("siclef.draft"))}catch(e){}
+  days();
+  if(d&&C[d.country]&&GENDERS.includes(d.gender)){
+    $("country").value=d.country;cities();$("month").value=d.month;days();
+    FIELDS.forEach(k=>$(k).value=d[k]);setGender(d.gender);stats=d.stats;showStats();render();
+  }else randomize();
+})();
+</script>
