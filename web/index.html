@@ -93,6 +93,21 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 #toast{position:fixed;left:50%;bottom:calc(180px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--surface);border-radius:99px;padding:10px 18px;font-weight:700;font-size:14px;white-space:nowrap;pointer-events:none;animation:rise .3s ease-out}
 .actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+#sheet{margin:auto auto 0;width:min(520px,100%);max-width:100%;max-height:88%;padding:0;border-radius:24px 24px 0 0;text-align:left;background:var(--bg);overflow:hidden}
+#sheet[open]{display:flex;flex-direction:column;animation:sheet .35s ease-out}
+@keyframes sheet{from{transform:translateY(100%)}}
+.shead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 16px 10px}
+#note{margin:0 16px 10px;padding:10px 14px;border-radius:14px;background:#ecebfd;color:var(--ink);font-weight:700;font-size:14px}
+#sbody{overflow-y:auto;min-height:0;padding:0 16px calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
+#sbody h3{font:800 15px var(--display);margin:10px 0 0}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.item{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.item div{min-width:0}
+.item b{display:block}
+.item small,.box>small{color:var(--muted)}
+.box .actions{justify-content:flex-start;gap:8px}
+#sbody .pill,.shead .pill{padding:8px 14px;font-size:13px;flex:none}
+.pill:disabled{opacity:.4;cursor:default}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
@@ -155,7 +170,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
     <button type="button" class="pill mini" data-wip="Rewind" style="right:10px">Rewind year</button>
   </div>
   <div class="dock">
-    <button type="button" data-wip="Occupation"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V5h6v3M3 13h18"/></svg>Occupation</button>
+    <button type="button" id="work"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V5h6v3M3 13h18"/></svg>Occupation</button>
     <button type="button" data-wip="Assets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9H4zM10 20v-6h4v6"/></svg>Assets</button>
     <button type="button" id="age"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Age</button>
     <button type="button" data-wip="Relationships"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-4.6-8-10.4A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.6C20 15.4 12 20 12 20z"/></svg>Relationships</button>
@@ -163,6 +178,12 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
   </div>
 </div>
 <div id="toast" role="status" hidden></div>
+
+<dialog id="sheet" aria-labelledby="sTitle">
+  <div class="shead"><h2 id="sTitle">Occupation</h2><button type="button" class="pill" id="sClose">Close</button></div>
+  <p id="note" role="status" hidden></p>
+  <div id="sbody"></div>
+</dialog>
 
 <dialog id="done"><h2 id="dTitle"></h2><p id="dText"></p><div class="actions"><button type="button" class="pill" id="close">Keep playing</button><button type="button" class="pill primary" id="restart">New life</button></div></dialog>
 
@@ -260,7 +281,7 @@ addEventListener("resize",()=>deck.scrollLeft=page*deck.clientWidth);
 tabs.forEach((t,i)=>t.onclick=()=>go(i));
 $("back").onclick=()=>go(page-1);
 addEventListener("keydown",e=>{
-  if(/INPUT|SELECT/.test(e.target.tagName)||$("done").open)return;
+  if(/INPUT|SELECT/.test(e.target.tagName)||$("done").open||!$("life").hidden)return;
   if(e.key==="ArrowRight")go(page+1);if(e.key==="ArrowLeft")go(page-1);
 });
 function missingName(){
@@ -286,7 +307,7 @@ const EVENTS=[
 [3,5,"I drew all over the living room wall.",5,0,1,0,0],[3,5,"I learned to count to twenty.",2,0,5,0,0],[3,6,"I cried because my balloon flew away.",-5,0,0,0,0],[4,8,"I made a best friend at the playground.",8,0,0,0,0],
 [6,11,"I won a spelling contest at school.",7,0,5,0,20],[6,11,"I fell off my bicycle and scraped both knees.",-4,-5,0,-1,0],[6,12,"I got birthday money from my relatives.",5,0,0,0,50],[6,12,"I read a whole stack of library books.",3,0,7,0,0],[8,12,"I joined the school football team.",5,6,0,2,0],
 [13,17,"I broke out in pimples right before a school photo.",-5,0,0,-6,0],[13,17,"I studied hard for my exams.",-3,0,8,0,0],[13,17,"I had my first crush and told nobody.",4,0,0,0,0],[13,17,"I stayed up all night playing games.",5,-4,-2,0,0],[14,17,"I had a growth spurt.",3,3,0,6,0],[15,17,"I tutored a neighbour's kid for pocket money.",2,0,3,0,150],
-[18,25,"I moved into a tiny rented room.",4,0,1,0,-300],[18,30,"I took a part-time job and saved what I could.",-1,0,2,0,2400],[18,60,"I started going for morning walks.",4,6,0,2,0],[20,64,"I worked hard all year.",-3,-2,2,0,6000],[20,64,"I took a trip I had been dreaming about.",12,1,1,0,-900],[22,64,"My phone slipped into a drain.",-6,0,0,0,-400],[18,80,"I caught the flu and spent a week in bed.",-5,-8,0,0,0],[25,64,"I learned to cook a proper meal.",5,3,2,0,0],[30,64,"I found my first grey hair.",-4,0,0,-3,0],
+[18,25,"I moved into a tiny rented room.",4,0,1,0,-300],[18,60,"I started going for morning walks.",4,6,0,2,0],[20,64,"I took a trip I had been dreaming about.",12,1,1,0,-900],[22,64,"My phone slipped into a drain.",-6,0,0,0,-400],[18,80,"I caught the flu and spent a week in bed.",-5,-8,0,0,0],[25,64,"I learned to cook a proper meal.",5,3,2,0,0],[30,64,"I found my first grey hair.",-4,0,0,-3,0],
 [65,130,"I spent the afternoons gardening.",7,2,0,0,0],[65,130,"My knees started complaining on the stairs.",-4,-7,0,-2,0],[65,130,"I told the same story three times at dinner.",3,0,-4,0,0],[60,130,"An old friend came to visit.",10,1,0,0,0]];
 const TALENT_LINES={Music:"I practised my music and it is starting to sound good.",Sports:"I trained hard and got noticeably faster.",Academics:"I came top of the class in a big test.",Art:"Someone asked to keep one of my drawings.",Acting:"I got applause for a performance.",Business:"I sold homemade snacks at a profit."};
 const WEALTH={"Struggling":"struggling","Working class":"working class","Middle class":"middle class","Wealthy":"wealthy","Filthy rich":"filthy rich"};
@@ -302,18 +323,19 @@ function entry(y){
 }
 function drawLife(){
   $("lName").textContent=(FLAGS[life.country]||"")+" "+life.name;
-  $("lStatus").textContent=status()+" · Age "+life.age;
+  $("lStatus").textContent=(life.job&&!life.dead?life.job.title:life.uni&&!life.dead?"University student":status())+" · Age "+life.age;
   $("lMoney").textContent="$"+life.money.toLocaleString("en-US");
   STATS.forEach((n,i)=>{$("v"+i).textContent=life.stats[i]+"%";$("m"+i).style.width=life.stats[i]+"%"});
 }
 function openLife(){
+  upgrade();
   showLife(true);
   $("log").replaceChildren(...life.log.map(entry));
   drawLife();$("log").scrollTop=$("log").scrollHeight;
 }
 function birth(){
   const first=$("first").value.trim(),c=$("country").value;
-  life={name:first+" "+$("last").value.trim(),country:c,talent:radio("talent"),age:0,money:0,dead:false,stats:[...stats],
+  life={name:first+" "+$("last").value.trim(),country:c,family:radio("family"),talent:radio("talent"),age:0,money:0,dead:false,stats:[...stats],
     log:[{age:0,lines:[`I was born in ${$("city").value}, ${c} on ${$("day").value} ${$("month").value}.`,`My name is ${first} ${$("last").value.trim()}.`,`My family is ${WEALTH[radio("family")]}.`]}]};
   saveLife();openLife();
 }
@@ -332,6 +354,7 @@ function ageUp(){
     lines.push(text);delta.forEach((_,i)=>delta[i]+=d[i]);life.money=Math.max(0,life.money+d[4]);
   }
   if(TALENT_LINES[life.talent]&&age>=7&&age<65&&Math.random()<.2){lines.push(TALENT_LINES[life.talent]);delta[0]+=6}
+  workYear(age,lines,delta);
   if(!lines.length)lines.push("It was a quiet year.");
   if(age>50)delta[1]-=Math.floor((age-50)/10)+1;
   life.stats=life.stats.map((v,i)=>clamp(v+delta[i]));
@@ -354,6 +377,118 @@ document.querySelectorAll("[data-wip]").forEach(b=>b.onclick=()=>{
   const t=$("toast");t.hidden=true;void t.offsetWidth;t.textContent=b.dataset.wip+": work in progress";t.hidden=false;
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,1600);
 });
+
+/* occupation: school, university, jobs */
+// [title, yearly pay, minimum smarts, minimum age, degree needed]
+const PART=[["Newspaper delivery",1800,0,13],["Grocery bagger",3200,0,15],["Fast food crew",4200,0,15],["Barista",5200,25,16],["Private tutor",6500,70,16]];
+const FULL=[["Janitor",19000,0,18],["Delivery driver",24000,15,18],["Shop assistant",23000,20,18],["Office clerk",31000,45,18],["Police officer",42000,50,21],
+["Teacher",45000,60,21,"any"],["Marketing manager",62000,55,21,"Business"],["Graphic designer",44000,35,21,"Arts"],["Software developer",78000,65,21,"Computer Science"],["Engineer",74000,65,21,"Engineering"],["Lawyer",95000,70,21,"Law"],["Doctor",125000,75,21,"Medicine"]];
+// [subject, minimum smarts]
+const MAJORS=[["Arts",0],["Business",40],["Law",65],["Computer Science",60],["Engineering",65],["Medicine",75]];
+// [gig, minimum age, pay]
+const GIGS=[["Walk the neighbours' dogs",10,60],["Mow lawns",12,120],["Babysit",14,200]];
+const TUITION=6000;
+const usd=n=>"$"+Math.round(n).toLocaleString("en-US");
+function upgrade(){ // fills in fields that older saved lives do not have
+  const born=(life.log[0].lines.find(l=>l.startsWith("My family is "))||"").slice(13,-1);
+  life.family??=FAMILY.find(f=>f.toLowerCase()===born)||"Middle class";
+  life.job??=null;life.uni??=null;life.degrees??=[];life.debt??=0;life.done??={};
+  life.grades??=clamp(life.stats[2]);
+}
+const bump=(i,d)=>life.stats[i]=clamp(life.stats[i]+d);
+function record(text){
+  const y=life.log[life.log.length-1];y.lines.push(text);
+  const p=document.createElement("p");p.textContent=text;$("log").lastElementChild.append(p);
+  $("log").scrollTop=$("log").scrollHeight;
+}
+function workYear(age,lines,delta){
+  life.done={};
+  if(age>=6&&age<18)life.grades=clamp(life.grades*.6+life.stats[2]*.4+(Math.random()*10-5));
+  if(age===18)lines.push(life.grades>=80?"I graduated with excellent grades.":"I got my school certificate.");
+  if(life.uni){
+    life.uni.year++;delta[2]+=4;
+    if(life.uni.pays==="loan")life.debt+=TUITION;
+    if(life.uni.year>=4){life.degrees.push(life.uni.major);lines.push(`I graduated from university with a degree in ${life.uni.major}.`);delta[0]+=10;life.uni=null}
+  }
+  const j=life.job;
+  if(j){
+    let earned=age>=18?j.pay*.35:j.pay*.8; // the rest goes on living costs
+    if(life.debt&&!j.part){const paid=Math.min(life.debt,Math.round(j.pay*.1));life.debt-=paid;earned-=paid;if(!life.debt)lines.push("I paid off my student loan.")}
+    earned=Math.max(0,Math.round(earned));life.money+=earned;j.years++;
+    lines.push(`I saved ${usd(earned)} from my job as ${j.title.toLowerCase()}.`);
+    j.perf=clamp(j.perf+Math.random()*16-10);
+    if(j.perf>=80&&Math.random()<.35){j.pay=Math.round(j.pay*1.15);lines.push("I was promoted and my pay went up.");delta[0]+=8}
+    if(j.perf<20&&Math.random()<.6){lines.push(`I was fired from my job as ${j.title.toLowerCase()}.`);delta[0]-=12;life.job=null}
+  }
+  if(age>=65&&life.job){life.job=null}
+}
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+function say(text){$("note").textContent=text;$("note").hidden=false}
+function done(text,log=true){if(log)record(text);say(text);saveLife();drawLife();drawSheet()}
+// every action can be used once a year
+function button(label,key,run,off){
+  return el("button",{type:"button",className:"pill",textContent:label,disabled:!!off||!!life.done[key],
+    onclick:()=>{life.done[key]=1;run()}});
+}
+const item=(title,sub,btn)=>el("div",{className:"item"},el("div",{},el("b",{textContent:title}),el("small",{textContent:sub})),btn);
+const box=(...kids)=>el("div",{className:"box"},...kids);
+const heading=t=>el("h3",{textContent:t});
+const meter=(label,v)=>{const i=el("i");i.style.width=v+"%";return el("div",{className:"meter"},el("span",{},label,el("b",{textContent:v+"%"})),el("div",{},i))};
+function study(){bump(2,5);bump(0,-3);life.grades=clamp(life.grades+9);done("I studied harder this year.")}
+function school(){
+  const a=life.age;
+  if(a<6)return [box(el("small",{textContent:"School starts at age 6."}))];
+  if(a<18)return [box(item(a<12?"Primary school":"Secondary school","Student, age "+a,""),meter("Grades",life.grades),
+    el("div",{className:"actions"},
+      button("Study harder","study",study),
+      button("Join a club","club",()=>{bump(0,7);bump(1,3);done("I joined a school club and made friends.")}),
+      button("Skip class","skip",()=>{bump(0,6);bump(2,-4);life.grades=clamp(life.grades-10);done("I skipped class to hang out.")})))];
+  if(life.uni)return [box(item(life.uni.major,`University, year ${life.uni.year+1} of 4`,""),meter("Grades",life.grades),
+    el("div",{className:"actions"},button("Study harder","study",study),
+      button("Drop out","drop",()=>{const m=life.uni.major;life.uni=null;done(`I dropped out of my ${m} degree.`)})))];
+  const rich=/rich|Wealthy/.test(life.family);
+  const pays=rich?"family":life.stats[2]>=85?"scholarship":"loan";
+  const how={family:"Your family pays the fees.",scholarship:"You qualify for a full scholarship.",loan:`Student loan of ${usd(TUITION)} a year.`}[pays];
+  return [box(el("small",{textContent:(life.degrees.length?"Degrees: "+life.degrees.join(", ")+". ":"School certificate. ")+(life.debt?`Student debt ${usd(life.debt)}. `:"")+how}),
+    ...MAJORS.filter(([m])=>!life.degrees.includes(m)).map(([m,need])=>item(m,need?`Needs ${need} smarts`:"Open to everyone",
+      button("Enrol","uni",()=>{
+        life.uni={major:m,year:0,pays};if(life.job&&!life.job.part)life.job=null;
+        done(`I started studying ${m} at university.`)},life.stats[2]<need))))];
+}
+function jobList(list,part){
+  return box(...list.map(([title,pay,smarts,age,degree])=>{
+    const missing=life.age<age?`From age ${age}`:life.stats[2]<smarts?`Needs ${smarts} smarts`:
+      degree==="any"&&!life.degrees.length?"Needs a degree":degree&&degree!=="any"&&!life.degrees.includes(degree)?`Needs a ${degree} degree`:
+      !part&&life.uni?"Finish university first":"";
+    const mine=life.job?.title===title;
+    return item(title,`${usd(pay)} a year${missing?" · "+missing:""}`,button(mine?"Current":"Apply","job:"+title,()=>{
+      if(Math.random()<.75){life.job={title,pay,part,perf:50,years:0};done(`I got a ${part?"part-time ":""}job as ${title.toLowerCase()}.`)}
+      else done(`I applied to be ${title.toLowerCase()} but was not hired.`)
+    },missing||mine));
+  }));
+}
+function drawSheet(){
+  const a=life.age,out=[heading("Education"),...school()],j=life.job;
+  if(j)out.push(heading("Your job"),box(item(j.title,`${j.part?"Part-time":"Full-time"} · ${usd(j.pay)} a year`,""),meter("Performance",j.perf),
+    el("div",{className:"actions"},
+      button("Work harder","hard",()=>{j.perf=clamp(j.perf+18);bump(0,-4);done("I put extra effort into my job.")}),
+      button("Ask for a raise","raise",()=>{
+        if(j.perf>=60&&Math.random()<.65){j.pay=Math.round(j.pay*1.1);bump(0,6);done("My boss gave me a raise.")}
+        else{j.perf=clamp(j.perf-6);bump(0,-5);done("My boss turned down my request for a raise.")}}),
+      button("Quit","quit",()=>{life.job=null;done(`I quit my job as ${j.title.toLowerCase()}.`)}))));
+  if(a>=10&&a<18)out.push(heading("Quick gigs"),box(...GIGS.map(([g,min,pay])=>item(g,a<min?`From age ${min}`:`Earns ${usd(pay)}, once a year`,
+    button("Do it","gig:"+g,()=>{life.money+=pay;done(`${g}: I earned ${usd(pay)}.`)},a<min)))));
+  if(a>=13&&a<65)out.push(heading("Part-time jobs"),jobList(PART,true));
+  if(a>=18&&a<65)out.push(heading("Full-time jobs"),jobList(FULL,false));
+  if(a>=65)out.push(box(el("small",{textContent:"You are retired. Enjoy the free time."})));
+  const top=$("sbody").scrollTop;$("sbody").replaceChildren(...out);$("sbody").scrollTop=top;
+}
+$("work").onclick=()=>{
+  if(life.dead){ended();return}
+  $("note").hidden=true;drawSheet();$("sheet").showModal();$("sbody").scrollTop=0;
+};
+$("sClose").onclick=()=>$("sheet").close();
+$("sheet").onclick=e=>{if(e.target===$("sheet"))$("sheet").close()};
 
 (function start(){
   let d=null;try{d=JSON.parse(localStorage.getItem("siclef.draft"))}catch(e){}

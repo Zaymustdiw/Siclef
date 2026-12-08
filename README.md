@@ -2,7 +2,7 @@
 
 Live your alt liv3!!
 
-A life simulator game. Version 0.4 has character creation with adjustable stats, and the life screen where Age Up works. The other menus are work in progress.
+A life simulator game. Version 0.5 has character creation with adjustable stats, Age Up, and the Occupation menu (school, university, gigs, part-time and full-time jobs). The other menus are work in progress.
 
 - `web/index.html` is the game
 - `app/` is the Android wrapper
