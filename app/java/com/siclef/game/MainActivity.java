@@ -11,6 +11,7 @@ public class MainActivity extends Activity {
         WebView web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
+        web.setBackgroundColor(0xFF14092E);
         web.loadUrl("file:///android_asset/index.html");
         setContentView(web);
     }
