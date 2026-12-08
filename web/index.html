@@ -48,8 +48,7 @@ legend{padding:0;margin-bottom:8px}
 .chips input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
 .msg{margin:0;color:var(--err);font-weight:700}
 .stat{display:grid;grid-template-columns:84px 1fr 32px;gap:10px;align-items:center;font-size:14px;font-weight:700}
-.track{height:12px;border-radius:99px;background:var(--field);overflow:hidden}
-.fill{height:100%;border-radius:99px;background:var(--accent);transition:width .8s var(--spring)}
+.stat input{width:100%;min-width:0;height:32px;margin:0;accent-color:var(--accent);touch-action:none}
 output{text-align:right;font-variant-numeric:tabular-nums}
 .record{flex:none;background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:22px 20px;transform-origin:50% 0}
 .slide.on .record{animation:drape 1.2s ease-out .08s both}
@@ -67,7 +66,33 @@ dialog[open]{animation:unfurl 1s ease-out both}
 dialog::backdrop{background:#17171c66}
 dialog h2{font-size:30px}
 dialog p{margin:12px 0 20px;color:var(--muted)}
-#close{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+#life{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:10px;padding-block:12px}
+.top{display:flex;align-items:center;gap:10px}
+.icon{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:14px;background:var(--surface);border:1px solid var(--line);transition:transform .35s var(--spring)}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.who{flex:1;min-width:0}
+.who h2{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who p{margin:0;font-size:13px;color:var(--muted)}
+.money{text-align:right;font:800 19px var(--display);font-variant-numeric:tabular-nums}
+.money small{display:block;font:500 12px var(--body);color:var(--muted)}
+#meters{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px 16px}
+.meter span{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:5px}
+.meter div{height:8px;border-radius:99px;background:var(--field);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .7s var(--spring)}
+.logwrap{flex:1;min-height:0;position:relative;background:var(--surface);border:1px solid var(--line);border-radius:20px;display:flex;flex-direction:column}
+#log{flex:1;min-height:0;overflow-y:auto;padding:4px 16px 64px}
+#log h3{font:800 15px var(--display);color:var(--accent);margin:14px 0 4px}
+#log p{margin:0 0 5px}
+#log section:last-child{animation:rise .45s ease-out}
+@keyframes rise{from{transform:translateY(18px);opacity:.2}}
+.mini{position:absolute;bottom:10px;padding:8px 14px;font-size:13px;box-shadow:0 4px 14px #0000001a}
+.dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:8px 4px;margin-top:22px}
+.dock button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;font-size:11px;font-weight:700;border-radius:14px;min-width:0;transition:transform .35s var(--spring)}
+.dock #age{align-self:end;justify-self:center;width:76px;height:76px;margin-top:-34px;justify-content:center;gap:0;border-radius:50%;background:var(--accent);color:var(--on-accent);font:800 15px var(--display);box-shadow:0 8px 20px #4f46e559}
+#age svg{width:28px;height:28px;stroke-width:2.8}
+#toast{position:fixed;left:50%;bottom:calc(180px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--surface);border-radius:99px;padding:10px 18px;font-weight:700;font-size:14px;white-space:nowrap;pointer-events:none;animation:rise .3s ease-out}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
@@ -105,7 +130,8 @@ dialog p{margin:12px 0 20px;color:var(--muted)}
         <dl><dt>Born in</dt><dd id="rPlace"></dd><dt>Birthday</dt><dd id="rDate"></dd><dt>Gender</dt><dd id="rGender"></dd><dt>Family</dt><dd id="rFamily"></dd><dt>Talent</dt><dd id="rTalent"></dd></dl>
       </div>
       <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2>Starting stats</h2><button type="button" class="pill" id="reroll">Reroll</button></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2>Your stats</h2><button type="button" class="pill" id="reroll">Randomize</button></div>
+        <p style="margin:0;color:var(--muted);font-size:14px">Drag a slider to set each one.</p>
         <div id="stats" style="display:flex;flex-direction:column;gap:12px"></div>
       </div>
     </section>
@@ -116,7 +142,29 @@ dialog p{margin:12px 0 20px;color:var(--muted)}
   </footer>
 </div>
 
-<dialog id="done"><h2 id="dTitle"></h2><p id="dText"></p><button type="button" class="pill" id="close">Edit character</button></dialog>
+<div id="life" class="pad" hidden>
+  <div class="top">
+    <button type="button" class="icon" data-wip="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+    <div class="who"><h2 id="lName"></h2><p id="lStatus"></p></div>
+    <div class="money"><span id="lMoney"></span><small>Bank balance</small></div>
+  </div>
+  <div id="meters"></div>
+  <div class="logwrap">
+    <div id="log" aria-live="polite"></div>
+    <button type="button" class="pill mini" id="newLife" style="left:10px">New life</button>
+    <button type="button" class="pill mini" data-wip="Rewind" style="right:10px">Rewind year</button>
+  </div>
+  <div class="dock">
+    <button type="button" data-wip="Occupation"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V5h6v3M3 13h18"/></svg>Occupation</button>
+    <button type="button" data-wip="Assets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9H4zM10 20v-6h4v6"/></svg>Assets</button>
+    <button type="button" id="age"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Age</button>
+    <button type="button" data-wip="Relationships"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-4.6-8-10.4A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.6C20 15.4 12 20 12 20z"/></svg>Relationships</button>
+    <button type="button" data-wip="Activities"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/></svg>Activities</button>
+  </div>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<dialog id="done"><h2 id="dTitle"></h2><p id="dText"></p><div class="actions"><button type="button" class="pill" id="close">Keep playing</button><button type="button" class="pill primary" id="restart">New life</button></div></dialog>
 
 <script>
 const C={ // country: [cities, male, female, last]
@@ -154,12 +202,12 @@ const radio=n=>document.querySelector(`[name=${n}]:checked`)?.value;
 const setRadio=(n,v)=>{const el=document.querySelector(`[name=${n}][value="${v}"]`);if(el)el.checked=true};
 fill($("country"),Object.keys(C).sort());
 fill($("month"),MONTHS);
-$("stats").innerHTML=STATS.map((s,i)=>`<div class="stat"><span>${s}</span><div class="track"><div class="fill" id="f${i}"></div></div><output id="o${i}"></output></div>`).join("");
+$("stats").innerHTML=STATS.map((s,i)=>`<label class="stat" style="display:grid"><span>${s}</span><input type="range" min="0" max="100" id="f${i}"><output id="o${i}"></output></label>`).join("");
 
 function cities(){fill($("city"),list($("country").value,0))}
 function days(){const d=+$("day").value||1,n=DAYS[MONTHS.indexOf($("month").value)];
   fill($("day"),Array.from({length:n},(_,i)=>i+1));$("day").value=Math.min(d,n)}
-function showStats(){stats.forEach((v,i)=>{$("f"+i).style.width=v+"%";$("o"+i).value=v})}
+function showStats(){stats.forEach((v,i)=>{$("f"+i).value=v;$("o"+i).value=v})}
 function reroll(){stats=STATS.map(()=>20+Math.random()*81|0);showStats();save()}
 function render(){
   $("rName").textContent=[$("first").value.trim(),$("last").value.trim()].filter(Boolean).join(" ")||"Unnamed baby";
@@ -183,6 +231,7 @@ function randomize(){
 }
 function clearError(){$("msg").hidden=true;["first","last"].forEach(k=>$(k).removeAttribute("aria-invalid"))}
 function update(e){
+  if(e.target.type==="range"){const i=+e.target.id.slice(1);stats[i]=+e.target.value;$("o"+i).value=stats[i];save();return}
   if(e.target.id==="country")cities();
   if(e.target.id==="month")days();
   clearError();render();save();
@@ -224,13 +273,87 @@ function missingName(){
 $("next").onclick=()=>{
   if(missingName())return;
   if(page<3){go(page+1);return}
-  $("dTitle").textContent="Welcome, "+$("first").value.trim()+"!";
-  $("dText").textContent=`You were born in ${$("city").value}, ${$("country").value} on ${$("day").value} ${$("month").value}. Age 0. The rest of your life is coming in the next update.`;
-  $("done").showModal();
+  birth();
 };
-$("close").onclick=()=>$("done").close();
 $("random").onclick=()=>{randomize();const s=slides[page];s.classList.remove("on");void s.offsetWidth;s.classList.add("on")};
 $("reroll").onclick=reroll;
+
+/* life screen */
+const FLAGS={"Bangladesh":"🇧🇩","India":"🇮🇳","Pakistan":"🇵🇰","United States":"🇺🇸","United Kingdom":"🇬🇧","Canada":"🇨🇦","Brazil":"🇧🇷","Germany":"🇩🇪","France":"🇫🇷","Nigeria":"🇳🇬","Egypt":"🇪🇬","Japan":"🇯🇵","South Korea":"🇰🇷","Mexico":"🇲🇽","Australia":"🇦🇺"};
+// [min age, max age, text, happiness, health, smarts, looks, money]
+const EVENTS=[
+[1,2,"I took my first wobbly steps.",4,0,1,0,0],[1,2,"I said my first word. It was \"no\".",2,0,3,0,0],[1,3,"I caught a nasty cold.",-3,-5,0,0,0],[1,3,"I chewed on the TV remote until it stopped working.",3,-1,0,0,0],
+[3,5,"I drew all over the living room wall.",5,0,1,0,0],[3,5,"I learned to count to twenty.",2,0,5,0,0],[3,6,"I cried because my balloon flew away.",-5,0,0,0,0],[4,8,"I made a best friend at the playground.",8,0,0,0,0],
+[6,11,"I won a spelling contest at school.",7,0,5,0,20],[6,11,"I fell off my bicycle and scraped both knees.",-4,-5,0,-1,0],[6,12,"I got birthday money from my relatives.",5,0,0,0,50],[6,12,"I read a whole stack of library books.",3,0,7,0,0],[8,12,"I joined the school football team.",5,6,0,2,0],
+[13,17,"I broke out in pimples right before a school photo.",-5,0,0,-6,0],[13,17,"I studied hard for my exams.",-3,0,8,0,0],[13,17,"I had my first crush and told nobody.",4,0,0,0,0],[13,17,"I stayed up all night playing games.",5,-4,-2,0,0],[14,17,"I had a growth spurt.",3,3,0,6,0],[15,17,"I tutored a neighbour's kid for pocket money.",2,0,3,0,150],
+[18,25,"I moved into a tiny rented room.",4,0,1,0,-300],[18,30,"I took a part-time job and saved what I could.",-1,0,2,0,2400],[18,60,"I started going for morning walks.",4,6,0,2,0],[20,64,"I worked hard all year.",-3,-2,2,0,6000],[20,64,"I took a trip I had been dreaming about.",12,1,1,0,-900],[22,64,"My phone slipped into a drain.",-6,0,0,0,-400],[18,80,"I caught the flu and spent a week in bed.",-5,-8,0,0,0],[25,64,"I learned to cook a proper meal.",5,3,2,0,0],[30,64,"I found my first grey hair.",-4,0,0,-3,0],
+[65,130,"I spent the afternoons gardening.",7,2,0,0,0],[65,130,"My knees started complaining on the stairs.",-4,-7,0,-2,0],[65,130,"I told the same story three times at dinner.",3,0,-4,0,0],[60,130,"An old friend came to visit.",10,1,0,0,0]];
+const TALENT_LINES={Music:"I practised my music and it is starting to sound good.",Sports:"I trained hard and got noticeably faster.",Academics:"I came top of the class in a big test.",Art:"Someone asked to keep one of my drawings.",Acting:"I got applause for a performance.",Business:"I sold homemade snacks at a profit."};
+const WEALTH={"Struggling":"struggling","Working class":"working class","Middle class":"middle class","Wealthy":"wealthy","Filthy rich":"filthy rich"};
+let life=null,toastTimer;
+const clamp=v=>Math.max(0,Math.min(100,Math.round(v)));
+const status=()=>life.dead?"Passed away":life.age<3?"Baby":life.age<6?"Little kid":life.age<18?"Student":life.age<65?"Adult":"Retired";
+function saveLife(){try{life?localStorage.setItem("siclef.life",JSON.stringify(life)):localStorage.removeItem("siclef.life")}catch(e){}}
+function showLife(on){$("app").hidden=on;$("life").hidden=!on}
+function entry(y){
+  const s=document.createElement("section"),h=document.createElement("h3");
+  h.textContent="Age "+y.age;s.append(h,...y.lines.map(t=>{const p=document.createElement("p");p.textContent=t;return p}));
+  return s;
+}
+function drawLife(){
+  $("lName").textContent=(FLAGS[life.country]||"")+" "+life.name;
+  $("lStatus").textContent=status()+" · Age "+life.age;
+  $("lMoney").textContent="$"+life.money.toLocaleString("en-US");
+  STATS.forEach((n,i)=>{$("v"+i).textContent=life.stats[i]+"%";$("m"+i).style.width=life.stats[i]+"%"});
+}
+function openLife(){
+  showLife(true);
+  $("log").replaceChildren(...life.log.map(entry));
+  drawLife();$("log").scrollTop=$("log").scrollHeight;
+}
+function birth(){
+  const first=$("first").value.trim(),c=$("country").value;
+  life={name:first+" "+$("last").value.trim(),country:c,talent:radio("talent"),age:0,money:0,dead:false,stats:[...stats],
+    log:[{age:0,lines:[`I was born in ${$("city").value}, ${c} on ${$("day").value} ${$("month").value}.`,`My name is ${first} ${$("last").value.trim()}.`,`My family is ${WEALTH[radio("family")]}.`]}]};
+  saveLife();openLife();
+}
+function ageUp(){
+  if(life.dead){ended();return}
+  const age=++life.age,lines=[],delta=[0,0,0,0];
+  if(age===6)lines.push("I started primary school.");
+  if(age===12)lines.push("I started secondary school.");
+  if(age===18)lines.push("I finished school. I am officially an adult.");
+  if(age===65)lines.push("I retired.");
+  // nothing from the last six years happens again
+  const recent=new Set(life.log.slice(-6).flatMap(y=>y.lines));
+  const pool=EVENTS.filter(e=>age>=e[0]&&age<=e[1]&&!recent.has(e[2]));
+  for(let n=1+(Math.random()*3|0);n>0&&pool.length;n--){
+    const [,,text,...d]=pool.splice(Math.random()*pool.length|0,1)[0];
+    lines.push(text);delta.forEach((_,i)=>delta[i]+=d[i]);life.money=Math.max(0,life.money+d[4]);
+  }
+  if(TALENT_LINES[life.talent]&&age>=7&&age<65&&Math.random()<.2){lines.push(TALENT_LINES[life.talent]);delta[0]+=6}
+  if(!lines.length)lines.push("It was a quiet year.");
+  if(age>50)delta[1]-=Math.floor((age-50)/10)+1;
+  life.stats=life.stats.map((v,i)=>clamp(v+delta[i]));
+  if(life.stats[1]<=0||(age>70&&Math.random()<(age-70)/90)||age>=120){
+    life.dead=true;lines.push(`I passed away at the age of ${age}.`);
+  }
+  const y={age,lines};life.log.push(y);saveLife();
+  $("log").append(entry(y));drawLife();
+  $("log").scrollTo({top:$("log").scrollHeight,behavior:calm?"auto":"smooth"});
+  if(life.dead)ended();
+}
+function ask(title,text,keep){$("dTitle").textContent=title;$("dText").textContent=text;$("close").textContent=keep;$("done").showModal()}
+const ended=()=>ask("Rest in peace",`${life.name} lived to ${life.age} and left $${life.money.toLocaleString("en-US")} behind.`,"Read my story");
+$("meters").innerHTML=STATS.map((s,i)=>`<div class="meter"><span>${s}<b id="v${i}"></b></span><div><i id="m${i}"></i></div></div>`).join("");
+$("age").onclick=ageUp;
+$("newLife").onclick=()=>ask("Start a new life?","Your current life will be erased.","Keep playing");
+$("close").onclick=()=>$("done").close();
+$("restart").onclick=()=>{$("done").close();life=null;saveLife();showLife(false);randomize();deck.scrollLeft=0;onScroll()};
+document.querySelectorAll("[data-wip]").forEach(b=>b.onclick=()=>{
+  const t=$("toast");t.hidden=true;void t.offsetWidth;t.textContent=b.dataset.wip+": work in progress";t.hidden=false;
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,1600);
+});
 
 (function start(){
   let d=null;try{d=JSON.parse(localStorage.getItem("siclef.draft"))}catch(e){}
@@ -240,5 +363,6 @@ $("reroll").onclick=reroll;
     FIELDS.forEach(k=>$(k).value=d[k]);RADIOS.forEach(k=>setRadio(k,d[k]));stats=d.stats;showStats();render();
   }else randomize();
   onScroll();
+  try{const l=JSON.parse(localStorage.getItem("siclef.life"));if(l&&Array.isArray(l.log)&&Array.isArray(l.stats)){life=l;openLife()}}catch(e){}
 })();
 </script>

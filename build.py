@@ -36,7 +36,7 @@ run("javac", "-nowarn", "-source", "8", "-target", "8", "-bootclasspath", jar,
 run("dalvik-exchange", "--dex", f"--output={out / 'classes.dex'}", out / "classes")
 run("aapt", "package", "-f", "-M", root / "app/AndroidManifest.xml", "-S", root / "app/res",
     "-A", out / "assets", "-I", jar, "--min-sdk-version", "24", "--target-sdk-version", "34",
-    "--version-code", "3", "--version-name", "0.3", "-F", out / "unsigned.apk")
+    "--version-code", "4", "--version-name", "0.4", "-F", out / "unsigned.apk")
 run("aapt", "add", "unsigned.apk", "classes.dex", cwd=out)
 run("zipalign", "-f", "4", out / "unsigned.apk", out / "aligned.apk")
 
