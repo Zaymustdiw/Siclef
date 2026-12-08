@@ -2,107 +2,98 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;700&display=swap">
 <style>
-/* Layout: one screen. Header, liquid tabs, four swipeable slides, bottom bar. A WebGL canvas behind draws silk and the glass lenses.
-   Single dark look on purpose.
-   Lens profile ported from QWEA0/Liquid-Glass-Android, MIT License, Copyright (c) 2025-2026 pandadog. */
+/* Layout: one screen. Header, tabs, four swipeable slides, bottom bar. Plain light look on purpose. */
 :root{
-  color-scheme:dark;
-  --bg:#14092e; --ink:#fff; --muted:#d9d2f5; --gold:#ffd98a; --glass:#ffffff1c; --edge:#ffffff3d; --solid:#241551; --err:#ffc2b8;
+  color-scheme:light;
+  --bg:#f6f6f8; --surface:#ffffff; --field:#f2f2f5; --ink:#17171c; --muted:#666773; --line:#e3e3e9; --accent:#4f46e5; --on-accent:#ffffff; --err:#b3261e;
   --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"Figtree",system-ui,sans-serif;
   --spring:cubic-bezier(.25,1.4,.45,1);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden}
 body{background:var(--bg);color:var(--ink);font:16px/1.45 var(--body)}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-#app{position:relative;height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;text-shadow:0 1px 6px #0007}
+#app{position:relative;height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column}
 h1,h2{font-family:var(--display);margin:0;text-wrap:balance}
 button,input,select{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none;text-shadow:inherit}
-:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .pad{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:14px 10px}
 h1{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1}
 header p{margin:2px 0 0;color:var(--muted);font-size:14px}
-.pill{border-radius:99px;padding:11px 18px;font-weight:700;white-space:nowrap;transition:transform .35s var(--spring)}
+.pill{background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:11px 18px;font-weight:700;white-space:nowrap;transition:transform .35s var(--spring)}
 button:active,.chips label:active span{transform:scale(.93)}
-nav{margin:0 16px;position:relative;display:grid;grid-template-columns:repeat(4,1fr);padding:5px;border-radius:99px;flex:none}
+nav{background:#ececf1;margin:0 16px;position:relative;display:grid;grid-template-columns:repeat(4,1fr);padding:5px;border-radius:99px;flex:none}
 nav button{position:relative;z-index:1;padding:8px 0;font-weight:700;font-size:14px;border-radius:99px;color:var(--muted)}
 nav button[aria-current="true"]{color:var(--ink)}
-#blob{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/4);border-radius:99px;background:#ffffff30;box-shadow:inset 0 1px 1px #fff9,inset 0 -6px 12px #fff2,0 4px 14px #0004}
+#blob{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/4);border-radius:99px;background:var(--surface);box-shadow:0 1px 4px #0000001f}
 #deck{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
 #deck::-webkit-scrollbar{display:none}
 .slide{flex:0 0 100%;min-width:0;height:100%;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;padding-block:16px;scrollbar-width:none;display:flex;flex-direction:column;gap:14px}
-.card{border-radius:30px;padding:22px 20px;display:flex;flex-direction:column;gap:16px;flex:none;transform-origin:50% 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:22px 20px;display:flex;flex-direction:column;gap:16px;flex:none;transform-origin:50% 0}
 .slide.on .card{animation:drape .9s ease-out both}
 @keyframes drape{0%{transform:perspective(800px) rotateX(-14deg) skewX(2.5deg)}35%{transform:perspective(800px) rotateX(7deg) skewX(-1.6deg)}62%{transform:perspective(800px) rotateX(-3deg) skewX(.8deg)}82%{transform:perspective(800px) rotateX(1deg) skewX(-.3deg)}100%{transform:none}}
 .card h2{font-size:26px;line-height:1.15}
 label,legend{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px;min-width:0}
-input[type=text],select{width:100%;background:var(--glass);border:1px solid var(--edge);border-radius:16px;padding:13px 14px;font-size:16px;font-weight:500}
-select option{background:var(--solid);color:var(--ink)}
-[aria-invalid="true"]{border-color:var(--err)!important;background:#ff6b5a33!important}
+input[type=text],select{width:100%;background:var(--field);border:1px solid var(--line);border-radius:14px;padding:13px 14px;font-size:16px;font-weight:500}
+[aria-invalid="true"]{border-color:var(--err)!important;background:#fdecea!important}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 legend{padding:0;margin-bottom:8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips label{flex:1 1 auto;position:relative}
 .chips input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.chips span{display:block;text-align:center;border:1px solid var(--edge);background:var(--glass);border-radius:99px;padding:10px 14px;pointer-events:none;transition:transform .35s var(--spring),background .25s,color .25s}
-.chips input:checked+span{background:#fff;color:#22114f;text-shadow:none;transform:scale(1.04)}
-.chips input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+.chips span{display:block;text-align:center;border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:10px 14px;pointer-events:none;transition:transform .35s var(--spring),background .25s,color .25s}
+.chips input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.chips input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
 .msg{margin:0;color:var(--err);font-weight:700}
 .stat{display:grid;grid-template-columns:84px 1fr 32px;gap:10px;align-items:center;font-size:14px;font-weight:700}
-.track{height:12px;border-radius:99px;background:#0005;overflow:hidden}
-.fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#5ef2c4,var(--gold));transition:width .8s var(--spring)}
+.track{height:12px;border-radius:99px;background:var(--field);overflow:hidden}
+.fill{height:100%;border-radius:99px;background:var(--accent);transition:width .8s var(--spring)}
 output{text-align:right;font-variant-numeric:tabular-nums}
-.record{flex:none;color:#3b2a08;text-shadow:none;border-radius:8px;padding:22px 20px;border:2px solid #d9b95a;outline:1px solid #d9b95a;outline-offset:-8px;
-  background:repeating-linear-gradient(90deg,#fff0 0 3px,#a8841f0f 3px 4px),repeating-linear-gradient(0deg,#fff0 0 3px,#a8841f0f 3px 4px),#fff3cc;transform-origin:50% 0}
+.record{flex:none;background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:22px 20px;transform-origin:50% 0}
 .slide.on .record{animation:drape 1.2s ease-out .08s both}
 .record small{font-weight:700}
 .record h2{font-size:26px;margin:2px 0 10px;overflow-wrap:anywhere}
 dl{display:grid;grid-template-columns:auto 1fr;gap:3px 16px;margin:0}
-dt{opacity:.75}dd{margin:0;font-weight:700;min-width:0;overflow-wrap:anywhere}
+dt{color:var(--muted)}dd{margin:0;font-weight:700;min-width:0;overflow-wrap:anywhere}
 footer{display:flex;gap:12px;padding-block:10px 16px}
 #back{min-width:96px}
-#next{flex:1;font:800 19px var(--display);padding:15px}
+#next{background:var(--accent);border-color:var(--accent);color:var(--on-accent);flex:1;font:800 19px var(--display);padding:15px}
 #back[disabled]{opacity:.45}
-/* fallback glass when WebGL is unavailable */
-.nogl body,body.nogl{background:linear-gradient(160deg,#2a1466,#8a2476 55%,#0f5f78)}
-.nogl [data-glass]{background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(14px)}
-dialog{border:1px solid var(--edge);border-radius:32px;background:#2a1860d9;backdrop-filter:blur(20px) saturate(1.5);color:var(--ink);padding:28px 24px;width:min(400px,calc(100% - 32px));text-align:center;box-shadow:inset 0 1px 1px #fff8,0 24px 60px #0009;transform-origin:50% 0}
+dialog{border:1px solid var(--line);border-radius:24px;background:var(--surface);color:var(--ink);padding:28px 24px;width:min(400px,calc(100% - 32px));text-align:center;box-shadow:0 24px 60px #0003;transform-origin:50% 0}
 dialog[open]{animation:unfurl 1s ease-out both}
 @keyframes unfurl{0%{transform:perspective(900px) translateY(-40vh) rotateX(-70deg);opacity:0}30%{transform:perspective(900px) rotateX(18deg);opacity:1}55%{transform:perspective(900px) rotateX(-9deg) skewX(1.5deg)}78%{transform:perspective(900px) rotateX(4deg) skewX(-.7deg)}100%{transform:none}}
-dialog::backdrop{background:#0b0420a6}
+dialog::backdrop{background:#17171c66}
 dialog h2{font-size:30px}
 dialog p{margin:12px 0 20px;color:var(--muted)}
-#close{background:#fff;color:#22114f;text-shadow:none}
+#close{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
-<canvas id="gl" aria-hidden="true"></canvas>
 <div id="app">
   <header class="pad">
     <div><h1>Siclef</h1><p>Live your alt liv3!!</p></div>
-    <button type="button" class="pill" id="random" data-glass>Randomize</button>
+    <button type="button" class="pill" id="random">Randomize</button>
   </header>
-  <nav data-glass aria-label="Steps"><span id="blob"></span>
+  <nav aria-label="Steps"><span id="blob"></span>
     <button type="button">Name</button><button type="button">Origin</button><button type="button">Gifts</button><button type="button">Born</button>
   </nav>
   <div id="deck">
-    <section class="slide pad"><div class="card" data-glass>
+    <section class="slide pad"><div class="card">
       <h2>Who are you?</h2>
       <label>First name<input type="text" id="first" maxlength="20" autocomplete="off"></label>
       <label>Last name<input type="text" id="last" maxlength="20" autocomplete="off"></label>
       <p class="msg" id="msg" role="alert" hidden></p>
       <fieldset><legend>Gender</legend><div class="chips" id="gender"></div></fieldset>
     </div></section>
-    <section class="slide pad"><div class="card" data-glass>
+    <section class="slide pad"><div class="card">
       <h2>Where and when?</h2>
       <label>Country<select id="country"></select></label>
       <label>City<select id="city"></select></label>
       <div class="row"><label>Birth month<select id="month"></select></label><label>Day<select id="day"></select></label></div>
     </div></section>
-    <section class="slide pad"><div class="card" data-glass>
+    <section class="slide pad"><div class="card">
       <h2>What life hands you</h2>
       <fieldset><legend>Family background</legend><div class="chips" id="family"></div></fieldset>
       <fieldset><legend>Special talent</legend><div class="chips" id="talent"></div></fieldset>
@@ -113,15 +104,15 @@ dialog p{margin:12px 0 20px;color:var(--muted)}
         <h2 id="rName"></h2>
         <dl><dt>Born in</dt><dd id="rPlace"></dd><dt>Birthday</dt><dd id="rDate"></dd><dt>Gender</dt><dd id="rGender"></dd><dt>Family</dt><dd id="rFamily"></dd><dt>Talent</dt><dd id="rTalent"></dd></dl>
       </div>
-      <div class="card" data-glass>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2>Starting stats</h2><button type="button" class="pill" id="reroll" style="background:var(--glass);border:1px solid var(--edge)">Reroll</button></div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2>Starting stats</h2><button type="button" class="pill" id="reroll">Reroll</button></div>
         <div id="stats" style="display:flex;flex-direction:column;gap:12px"></div>
       </div>
     </section>
   </div>
   <footer class="pad">
-    <button type="button" class="pill" id="back" data-glass>Back</button>
-    <button type="button" class="pill" id="next" data-glass>Next</button>
+    <button type="button" class="pill" id="back">Back</button>
+    <button type="button" class="pill" id="next">Next</button>
   </footer>
 </div>
 
@@ -201,7 +192,7 @@ $("app").addEventListener("change",update);
 
 /* slides */
 const deck=$("deck"),slides=[...deck.children],tabs=[...document.querySelectorAll("nav button")];
-let page=-1,gust=0,lastX=0;
+let page=-1;
 function setPage(i){
   if(i===page)return;page=i;
   slides.forEach((s,n)=>{s.classList.toggle("on",n===i);s.inert=n!==i});
@@ -213,7 +204,6 @@ const go=i=>deck.scrollTo({left:Math.max(0,Math.min(3,i))*deck.clientWidth,behav
 function onScroll(){
   const w=deck.clientWidth||1,x=deck.scrollLeft/w,stretch=Math.abs(x-Math.round(x));
   $("blob").style.transform=`translateX(${x*100}%) scale(${1+stretch*.7},${1-stretch*.28})`;
-  gust+=(x-lastX)*1.6;lastX=x;
   setPage(Math.round(x));
 }
 deck.addEventListener("scroll",onScroll,{passive:true});
@@ -236,141 +226,11 @@ $("next").onclick=()=>{
   if(page<3){go(page+1);return}
   $("dTitle").textContent="Welcome, "+$("first").value.trim()+"!";
   $("dText").textContent=`You were born in ${$("city").value}, ${$("country").value} on ${$("day").value} ${$("month").value}. Age 0. The rest of your life is coming in the next update.`;
-  ripple(innerWidth/2,innerHeight/2,2.4);
   $("done").showModal();
 };
 $("close").onclick=()=>$("done").close();
-$("random").onclick=()=>{randomize();ripple(innerWidth*.8,50,1.4);const s=slides[page];s.classList.remove("on");void s.offsetWidth;s.classList.add("on")};
+$("random").onclick=()=>{randomize();const s=slides[page];s.classList.remove("on");void s.offsetWidth;s.classList.add("on")};
 $("reroll").onclick=reroll;
-
-/* silk and glass */
-const ripples=new Float32Array(16);let ri=0,now=0,light=[-.5,-.85];
-function ripple(x,y,amp){ripples.set([x,y,now,amp],ri*4);ri=(ri+1)%4}
-addEventListener("pointerdown",e=>ripple(e.clientX,e.clientY,1),{passive:true});
-addEventListener("pointermove",e=>{const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.9,l=Math.hypot(x,y)||1;light=[x/l,y/l]},{passive:true});
-addEventListener("deviceorientation",e=>{if(e.gamma==null)return;const x=Math.sin(e.gamma*Math.PI/180),y=-Math.cos((e.beta||0)*Math.PI/360),l=Math.hypot(x,y)||1;light=[x/l,y/l]});
-
-const FRAG=`
-#ifdef GL_FRAGMENT_PRECISION_HIGH
-precision highp float;
-#else
-precision mediump float;
-#endif
-uniform vec2 res,light;uniform float dpr,time,wind;
-uniform vec4 rip[4],box[8],info[8];
-float height(vec2 p){
-  vec2 u=p/340.;
-  float h=.62*sin(u.x*3.1+u.y*1.9+time*.55+wind+1.6*sin(u.y*2.2-time*.4))
-         +.26*sin(u.x*5.6-u.y*3.7+time*.8+wind*1.7+1.2*sin(u.x*2.1+time*.3))
-         +.12*sin(u.y*8.5+u.x*2.3-time*1.1);
-  for(int i=0;i<4;i++){
-    float age=time-rip[i].z;
-    if(rip[i].w>0.&&age>0.&&age<3.){
-      float d=distance(p,rip[i].xy);
-      h+=rip[i].w*.3*sin(d*.055-age*10.)*exp(-d*.007-age*1.7)*smoothstep(0.,60.,age*320.-d+40.);
-    }
-  }
-  return h;
-}
-vec3 silk(vec2 p,float soft){
-  float h=height(p);
-  vec2 g=vec2(height(p+vec2(5.,0.))-h,height(p+vec2(0.,5.))-h)*14.;
-  vec3 n=normalize(vec3(-g,1.));
-  float y=clamp(p.y/(res.y/dpr)+h*.16,0.,1.);
-  vec3 c=mix(vec3(.19,.08,.50),vec3(.70,.12,.48),smoothstep(.05,.55,y));
-  c=mix(c,vec3(.02,.40,.50),smoothstep(.55,.98,y));
-  float s=(p.y+p.x*.35)/38.+h*1.9;
-  float stripe=smoothstep(.80-soft*.2,.96,sin(s*3.14159));
-  c=mix(c,vec3(1.,.76,.38),stripe*(.55-soft*.25));
-  vec3 l=normalize(vec3(light*.8,.75));
-  float diff=max(dot(n,l),0.);
-  c*=.42+.8*diff;
-  c+=vec3(1.,.8,.9)*pow(max(dot(n,normalize(l+vec3(0.,0.,1.))),0.),22.)*.38;
-  return c;
-}
-float sd(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
-void main(){
-  vec2 p=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)/dpr;
-  float d=1e4,r=0.,shade=1e4;vec4 b=vec4(0.);
-  for(int i=0;i<8;i++){
-    if(box[i].z<=0.||p.y<info[i].y||p.y>info[i].z)continue;
-    float di=sd(p-box[i].xy,box[i].zw,info[i].x);
-    shade=min(shade,sd(p-box[i].xy-vec2(0.,8.),box[i].zw,info[i].x));
-    if(di<d){d=di;b=box[i];r=info[i].x;}
-  }
-  vec3 col;
-  float cov=clamp(.5-d,0.,1.);
-  if(cov<1.){col=silk(p,0.)*(1.-.28*exp(-max(shade,0.)/14.));}
-  if(cov>0.){
-    vec2 q=p-b.xy;
-    vec2 n=vec2(sd(q+vec2(1.,0.),b.zw,r)-sd(q-vec2(1.,0.),b.zw,r),sd(q+vec2(0.,1.),b.zw,r)-sd(q-vec2(0.,1.),b.zw,r));
-    n=length(n)>.0001?normalize(n):vec2(0.,-1.);
-    float bevel=min(34.,min(b.z,b.w));
-    float t=clamp(-d/bevel,0.,1.);
-    float slope=(pow(1.+4.*t,-2.)-.04)/.96;
-    vec2 off=-n*slope*bevel*1.5;
-    float soft=smoothstep(0.,.7,t);
-    vec3 g=vec3(silk(p+off*1.16,soft).r,silk(p+off,soft).g,silk(p+off*.84,soft).b);
-    float lum=dot(g,vec3(.2126,.7152,.0722));
-    g=mix(vec3(lum),g,1.18);
-    g=mix(g,vec3(.09,.05,.22),.40*soft+.08);
-    float facing=dot(n,light);
-    float rim=smoothstep(-3.,-.5,d);
-    g+=vec3(1.)*rim*(.18+.7*pow(abs(facing),3.));
-    g+=vec3(1.,.93,.98)*slope*pow(max(facing,0.),2.)*.28;
-    col=mix(col,g,cov);
-  }
-  gl_FragColor=vec4(col,1.);
-}`;
-
-(function startGL(){
-  const cv=$("gl"),gl=cv.getContext("webgl",{antialias:false,alpha:false});
-  const fail=()=>{cv.hidden=true;document.body.classList.add("nogl")};
-  if(!gl)return fail();
-  const prog=gl.createProgram();
-  for(const [type,src] of [[gl.VERTEX_SHADER,"attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}"],[gl.FRAGMENT_SHADER,FRAG]]){
-    const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
-    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){console.warn(gl.getShaderInfoLog(s));return fail()}
-    gl.attachShader(prog,s);
-  }
-  gl.linkProgram(prog);
-  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))return fail();
-  gl.useProgram(prog);
-  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
-  const U={};["res","light","dpr","time","wind","rip","box","info"].forEach(n=>U[n]=gl.getUniformLocation(prog,n));
-  const glass=[...document.querySelectorAll("[data-glass]")].map(el=>({el,slide:el.closest(".slide")}));
-  const box=new Float32Array(32),info=new Float32Array(32),lt=[...light];
-  let wind=0,scale=Math.min(devicePixelRatio||1,1.5),slow=0,prev=0;
-  function frame(ms){
-    requestAnimationFrame(frame);
-    now=ms/1000;
-    const dt=ms-prev;prev=ms;
-    // drop resolution on phones that cannot keep up
-    slow=dt>28&&dt<200?slow+1:Math.max(0,slow-1);
-    if(slow>40&&scale>.75){scale=Math.max(.75,scale-.25);slow=0}
-    const w=Math.round(cv.clientWidth*scale),h=Math.round(cv.clientHeight*scale);
-    if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h)}
-    box.fill(0);let n=0;
-    const view=deck.getBoundingClientRect();
-    for(const {el,slide} of glass){
-      const r=el.getBoundingClientRect();
-      if(n>=8||r.right<=0||r.left>=innerWidth||!r.width)continue;
-      box.set([r.left+r.width/2,r.top+r.height/2,r.width/2,r.height/2],n*4);
-      info.set([Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius)||0,r.height/2,r.width/2),slide?view.top:-1e4,slide?view.bottom:1e4,0],n*4);
-      n++;
-    }
-    wind+=(gust-wind)*.05;
-    lt[0]+=(light[0]-lt[0])*.08;lt[1]+=(light[1]-lt[1])*.08;
-    gl.uniform2f(U.res,w,h);gl.uniform2f(U.light,lt[0],lt[1]);
-    gl.uniform1f(U.dpr,scale);gl.uniform1f(U.time,calm?4:now);gl.uniform1f(U.wind,calm?0:wind);
-    gl.uniform4fv(U.rip,ripples);gl.uniform4fv(U.box,box);gl.uniform4fv(U.info,info);
-    gl.drawArrays(gl.TRIANGLES,0,3);
-  }
-  cv.addEventListener("webglcontextlost",fail);
-  requestAnimationFrame(frame);
-})();
 
 (function start(){
   let d=null;try{d=JSON.parse(localStorage.getItem("siclef.draft"))}catch(e){}
