@@ -30,13 +30,15 @@ page = re.sub(r'<link rel="stylesheet" href="https://fonts[^>]*>', lambda m: f"<
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
     '<style>body{margin:0}[hidden]{display:none!important}</style>' + page, encoding="utf-8")
 
+shutil.copy(root / "web/occupation.js", out / "assets/occupation.js")
+
 jar = "/usr/lib/android-sdk/platforms/android-23/android.jar"
 run("javac", "-nowarn", "-source", "8", "-target", "8", "-bootclasspath", jar,
     "-d", out / "classes", *(root / "app/java").rglob("*.java"))
 run("dalvik-exchange", "--dex", f"--output={out / 'classes.dex'}", out / "classes")
 run("aapt", "package", "-f", "-M", root / "app/AndroidManifest.xml", "-S", root / "app/res",
     "-A", out / "assets", "-I", jar, "--min-sdk-version", "24", "--target-sdk-version", "34",
-    "--version-code", "5", "--version-name", "0.5", "-F", out / "unsigned.apk")
+    "--version-code", "6", "--version-name", "0.6", "-F", out / "unsigned.apk")
 run("aapt", "add", "unsigned.apk", "classes.dex", cwd=out)
 run("zipalign", "-f", "4", out / "unsigned.apk", out / "aligned.apk")
 
