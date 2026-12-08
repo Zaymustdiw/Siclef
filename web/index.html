@@ -67,6 +67,11 @@ dialog::backdrop{background:#17171c66}
 dialog h2{font-size:30px}
 dialog p{margin:12px 0 20px;color:var(--muted)}
 #life{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:10px;padding-block:12px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand .logo{width:46px;height:46px;flex:none;stroke:none;fill:initial}
+.bar{display:grid;grid-template-columns:42px 1fr 42px;align-items:center}
+.bar .brand{justify-content:center;gap:8px;font:800 22px var(--display);letter-spacing:-.02em}
+.bar .logo{width:30px;height:30px}
 .top{display:flex;align-items:center;gap:10px}
 .icon{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:14px;background:var(--surface);border:1px solid var(--line);transition:transform .35s var(--spring)}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -141,9 +146,10 @@ details>.pill{display:block}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewBox="0 0 108 108"><rect width="108" height="108" rx="28" fill="#4f46e5" stroke="none"/><path d="M66 37C58 28 38 30 38 43C38 56 70 51 70 66C70 80 48 82 38 72" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/><circle cx="74.5" cy="33" r="7.5" fill="#ffb454"/></symbol></svg>
 <div id="app">
   <header class="pad">
-    <div><h1>Siclef</h1><p>Live your alt liv3!!</p></div>
+    <div class="brand"><svg class="logo" aria-hidden="true"><use href="#mark"/></svg><div><h1>Siclef</h1><p>Live your alt liv3!!</p></div></div>
     <button type="button" class="pill" id="random">Randomize</button>
   </header>
   <nav aria-label="Steps"><span id="blob"></span>
@@ -188,8 +194,11 @@ details>.pill{display:block}
 </div>
 
 <div id="life" class="pad" hidden>
-  <div class="top">
+  <div class="bar">
     <button type="button" class="icon" data-wip="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+    <div class="brand"><svg class="logo" aria-hidden="true"><use href="#mark"/></svg><b>Siclef</b></div>
+  </div>
+  <div class="top">
     <div class="who"><h2 id="lName"></h2><p id="lStatus"></p></div>
     <div class="money"><span id="lMoney"></span><small>Bank balance</small></div>
   </div>
