@@ -126,7 +126,9 @@ function upgrade(){ // fills in fields that older saved lives do not have
   life.family??=FAMILY.find(f=>f.toLowerCase()===born)||"Middle class";
   life.job??=null;life.uni??=null;life.degrees??=[];life.debt??=0;life.done??={};
   life.grades??=clamp(life.stats[2]);
-  life.pop??=50;life.clubs??=[];life.xp??={};life.special??=null;life.biz??=[];
+  life.pop??=50;life.clubs??=[];
+  life.stress??=10;life.used??=0;life.cert??=true;life.record??={warnings:0,fired:0,quits:0,crimes:0};life.seen??={};life.pending??=null;
+  life.clubs??=[];life.xp??={};life.special??=null;life.biz??=[];
   if(!life.skills){life.skills=Object.fromEntries(SKILLS.map(k=>[k,0]));(TALENT_SKILL[life.talent]||[]).forEach(k=>life.skills[k]=30)}
   if(life.uni&&!life.uni.name)life.uni={name:life.uni.major,kind:"University",len:4,fee:6000,year:life.uni.year,pays:life.uni.pays,degree:life.uni.major};
 }
@@ -139,6 +141,20 @@ function apply(fx={}){
   if(fx.x)life.xp.internship=(life.xp.internship||0)+fx.x;
   if(fx.m)life.money=Math.max(0,life.money+fx.m);
   for(const k in fx.sk||{})life.skills[k]=clamp(life.skills[k]+fx.sk[k]);
+  if(fx.st)life.stress=clamp(life.stress+fx.st);
+  if(fx.debt)life.debt+=fx.debt;
+  const j=life.job;
+  if(j&&fx.perf)j.perf=clamp(j.perf+fx.perf);
+  if(j&&fx.boss)j.boss=clamp((j.boss??50)+fx.boss);
+  if(j&&fx.raise)j.pay=Math.round(j.pay*(1+fx.raise));
+  if(life.special&&fx.fame)life.special.fame=clamp(life.special.fame+fx.fame);
+  const b=life.biz[0];
+  if(b&&fx.br)b.rep=clamp(b.rep+fx.br);
+  if(b&&fx.bq)b.quality=clamp(b.quality+fx.bq);
+  if(fx.crime)life.record.crimes++;
+  if(fx.fired&&j){life.record.fired++;life.job=null}
+  if(fx.quit&&j)life.job=null;
+  if(fx.warn)warn(fx.warn);
 }
 // parents cover small costs for their children
 const familyPays=cost=>life.age<18&&cost<={"Struggling":0,"Working class":400,"Middle class":1500,"Wealthy":10000,"Filthy rich":1e9}[life.family];
@@ -149,26 +165,83 @@ function record(text){
   const p=document.createElement("p");p.textContent=text;$("log").lastElementChild.append(p);
   $("log").scrollTop=$("log").scrollHeight;
 }
-function done(text){record(text);$("note").textContent=text;$("note").hidden=false;saveLife();drawLife();drawSheet()}
+/* ---------- time, stress and consequences ---------- */
+// how much of a year each commitment eats
+const budget=()=>Math.max(1,(life.age<12?3:5)-(life.job?(life.job.part?1:2):0)-(life.uni?2:0)-(life.special?2:0)-life.biz.length);
+const timeLeft=()=>Math.max(0,budget()-life.used);
+function warn(n){
+  const rec=life.record,before=rec.warnings;rec.warnings+=n;
+  if(life.age>=18)return;
+  if(before<5&&rec.warnings>=5){life.cert=false;life.clubs=[];life.grades=clamp(life.grades-30);record("I was expelled from school. I will not get a school certificate.");bump(0,-20)}
+  else if(before<3&&rec.warnings>=3){life.grades=clamp(life.grades-15);record("I was suspended from school. Two more warnings and I am out.");bump(0,-8)}
+}
+const penalty=()=>life.record.fired*.1+life.record.crimes*.25+Math.max(0,life.record.quits-2)*.06;
+let snap=null;
+const measure=()=>({Happiness:life.stats[0],Health:life.stats[1],Smarts:life.stats[2],Looks:life.stats[3],Stress:life.stress,Money:life.money,Debt:life.debt,Grades:life.grades,Popularity:life.pop,
+  Performance:life.job?.perf,"Boss":life.job?.boss,Fame:life.special?.fame,...Object.fromEntries(SKILLS.map(k=>[k,life.skills[k]]))});
+function popup(title,text,deltas,choices){
+  $("pTitle").textContent=title;$("pText").textContent=text;
+  $("pDelta").replaceChildren(...deltas);$("pChoices").replaceChildren(...choices);
+  if(!$("pop").open)$("pop").showModal();
+}
+function changes(){
+  if(!snap)return [];
+  const now=measure(),out=[];
+  for(const k in now){
+    const d=Math.round((now[k]??0)-(snap[k]??0));
+    if(!d||snap[k]===undefined||now[k]===undefined)continue;
+    const bad=(k==="Stress"||k==="Debt")?d>0:d<0;
+    out.push(el("span",{className:bad?"down":"",textContent:`${k} ${d>0?"+":"-"}${k==="Money"||k==="Debt"?usd(Math.abs(d)):Math.abs(d)}`}));
+  }
+  return out;
+}
+const okay=()=>plain("OK",()=>$("pop").close(),false,"primary");
+function done(text){
+  record(text);saveLife();drawLife();if(!$("sheet").hidden)drawSheet();
+  popup("What happened",text,changes(),[okay()]);snap=null;
+}
+// effort tires you out, fun winds you down
+const STRAIN={"Study harder":12,"Hire a tutor":8,"Do extra homework":12,"Maths olympiad":10,"Run for class president":10,"Work harder":16,"Work overtime":20,"Train hard":12,"Play through pain":16,"Research with a professor":10,"Do an internship":12,
+  "Make a new friend":-6,"Pull a prank":-4,"Skip class":-14,"Read in the library":-3,"Take a holiday":-32,"Befriend coworkers":-9,"Chat with the boss":3,"Go to a party":-18,"Study abroad":-8,"Rest your wrists":-18,"Work out":-8};
 
 /* ---------- one year passes ---------- */
 function workYear(age,lines,delta){
-  life.done={};
+  const studied=life.done.studied;
+  life.done={};life.used=0;
+  // stress builds with commitments and slowly drains
+  life.stress=clamp(life.stress-14+(life.job?(life.job.part?7:15):0)+(life.uni?13:0)+(life.special?10:0)+life.biz.length*9+life.clubs.length*3);
+  if(life.stress>=90){lines.push("I burned out and needed weeks to recover.");delta[0]-=18;delta[1]-=14;life.stress=55;if(life.job)life.job.perf=clamp(life.job.perf-20);life.grades=clamp(life.grades-12)}
+  else if(life.stress>=70){lines.push("Stress is wearing me down.");delta[0]-=8;delta[1]-=6}
+  if(age>=19&&age<65&&!life.job&&!life.special&&!life.biz.length&&!life.uni&&!(/Wealthy|rich/.test(life.family)&&age<26)){
+    const cost=7000;
+    if(life.money>=cost){life.money-=cost;lines.push(`With no income, living cost me ${usd(cost)}.`);delta[0]-=5}
+    else{life.debt+=cost-life.money;life.money=0;lines.push("With no income, I fell behind on bills and borrowed to get by.");delta[0]-=10;delta[1]-=1}
+  }
+  // a young body recovers when life is calm
+  if(age<55&&life.stress<60&&life.stats[1]<80)delta[1]+=3;
   if(age>=6&&age<18){
-    life.grades=clamp(life.grades*.7+life.stats[2]*.3+rnd(-5,5));
+    life.grades=clamp(life.grades*.8+life.stats[2]*.2+rnd(-6,3)-(studied?0:7)-(life.stats[0]<25?8:0));
+    if(!studied&&life.grades<35)lines.push("My grades are slipping badly.");
     life.skills.Maths=clamp(life.skills.Maths+1);life.skills.Language=clamp(life.skills.Language+1);
   }
   for(const c of life.clubs){const k=CLUBS.find(x=>x[0]===c)[1];life.skills[k]=clamp(life.skills[k]+5)}
-  if(age===18){life.clubs=[];lines.push(life.grades>=80?"I graduated from school with excellent grades.":"I got my school certificate.")}
+  if(age===18){
+    life.clubs=[];
+    if(life.grades<35)life.cert=false;
+    lines.push(!life.cert?"I left school without a certificate.":life.grades>=80?"I graduated from school with excellent grades.":"I got my school certificate.");
+    if(!life.cert)delta[0]-=10;
+  }
   const u=life.uni;
   if(u){
+    if(!studied)life.grades=clamp(life.grades-14);
     u.year++;delta[2]+=u.kind==="Trade school"?2:4;
     life.skills[u.skill||"Language"]=clamp(life.skills[u.skill||"Language"]+10);
     if(u.pays==="loan")life.debt+=u.fee;
     if(u.year>=u.len){
-      if(life.grades<25){u.year--;lines.push(`I failed my final exams and have to repeat a year of ${u.name}.`);delta[0]-=10}
+      if(life.grades<20){lines.push(`I was thrown out of ${u.name} for poor grades.`);delta[0]-=16;life.uni=null}
+      else if(life.grades<40){u.year--;lines.push(`I failed my final exams and have to repeat a year of ${u.name}.`);delta[0]-=10}
       else{life.degrees.push(u.degree);lines.push(`I completed ${u.name}${life.grades>=85?" with distinction":""}.`);delta[0]+=10;life.uni=null}
-    }
+    }else if(life.grades<18){lines.push(`I was thrown out of ${u.name} for poor grades.`);delta[0]-=16;life.uni=null}
   }
   jobYear(age,lines,delta);
   specialYear(age,lines,delta);
@@ -185,9 +258,9 @@ function jobYear(age,lines,delta){
   life.money+=earned;j.years++;j.inRank=(j.inRank||0)+1;
   lines.push(`I saved ${usd(earned)} from my job as ${j.title.toLowerCase()}.`);
   if(j.field){life.xp[j.field]=(life.xp[j.field]||0)+1}
-  j.perf=clamp(j.perf+rnd(-10,6));j.boss=clamp((j.boss??50)+rnd(-6,5));
+  j.perf=clamp(j.perf+rnd(-14,-3)-(life.stats[0]<25?8:0));j.boss=clamp((j.boss??50)+rnd(-6,5));
   if(j.perf>=75&&j.inRank>=2&&chance(.3+j.boss/400))promote(lines);
-  else if(j.perf<22&&chance(.6)){lines.push(`I was fired from my job as ${j.title.toLowerCase()}.`);delta[0]-=12;life.job=null}
+  else if(j.perf<28&&chance(.65)){life.record.fired++;lines.push(`I was fired from my job as ${j.title.toLowerCase()}.`);delta[0]-=12;life.job=null}
   else if(chance(.02)){lines.push("My company made cuts and I lost my job.");delta[0]-=10;life.job=null}
   if(age>=65&&life.job){lines.push("I retired from my job.");life.job=null}
 }
@@ -222,7 +295,7 @@ function bizYear(lines,delta){
     const cost=b.invested*(.6+b.staff*.07);
     const profit=Math.round(revenue-cost);b.profit=profit;b.years++;
     b.rep=clamp(b.rep-3+(b.price==="low"?5:b.price==="high"&&b.quality<70?-6:0)+(b.quality>=70?4:0));
-    b.quality=clamp(b.quality-4);
+    b.quality=clamp(b.quality-(b.touched?4:12));if(!b.touched){b.rep=clamp(b.rep-7);note+=" I neglected it."}b.touched=false;
     const mine=Math.round(profit>0?profit*b.share*(life.age>=18?.7:1):profit*b.share);
     if(life.money+mine<0){
       life.money=0;life.biz.splice(life.biz.indexOf(b),1);
@@ -244,12 +317,24 @@ const item=(title,sub,btn)=>el("div",{className:"item"},el("div",{},el("b",{text
 const meter=(label,v)=>{const i=el("i");i.style.width=v+"%";return el("div",{className:"meter"},el("span",{},label,el("b",{textContent:v+"%"})),el("div",{},i))};
 const plain=(label,run,off,cls="")=>el("button",{type:"button",className:"pill "+cls,textContent:label,disabled:!!off,onclick:run});
 // most actions can be used once a year
-const once=(label,key,run,off)=>plain(label,()=>{life.done[key]=1;run()},off||life.done[key]);
+const once=(label,key,run,off,time=1)=>plain(label,()=>{
+  if(timeLeft()<time)return;
+  snap=measure();life.used+=time;life.done[key]=1;
+  const strain=STRAIN[label.replace(/ \(.*\)$/,"")]??5;
+  if(/Study|tutor|homework/i.test(label))life.done.studied=1;
+  const tired=life.stress>=65&&strain>6&&chance((life.stress-55)/80);
+  life.stress=clamp(life.stress+strain);
+  const biz=key.match(/^(\d):/);if(biz&&life.biz[+biz[1]])life.biz[+biz[1]].touched=true;
+  if(tired){bump(0,-6);done(`I tried to ${label.toLowerCase()}, but I was too stressed and it went nowhere.`)}else run();
+},off||life.done[key]||timeLeft()<time);
+// things that take no time, like walking away
+const free=(label,run,off,cls)=>plain(label,()=>{snap=measure();run()},off,cls);
 function group(title,count,...kids){
   const d=el("details",{className:"box",open:open.has(title)},el("summary",{},el("b",{textContent:title}),small(count)),...kids);
   d.ontoggle=()=>d.open?open.add(title):open.delete(title);
   return d;
 }
+const CLEAN=["Police","Law","Education","Fire service","Banking","Finance"];
 const lacking=req=>{
   if(req.age&&life.age<req.age)return "From age "+req.age;
   if(req.deg&&!req.deg.some(d=>life.degrees.includes(d))&&!(req.bootcamp&&life.skills.Computing>=req.bootcamp))
@@ -260,14 +345,22 @@ const lacking=req=>{
   if(req.skill&&life.skills[req.skill[0]]<req.skill[1])return `Needs ${req.skill[0]} skill ${req.skill[1]}`;
   return "";
 };
+// [skill that decides it, what happens if you lose]
+const CHECK={"Enter a spelling bee":["Language","I went out in the first round of the spelling bee."],"Enter the science fair":["Science","My science project fell apart in front of the judges."],"Maths olympiad":["Maths","I could barely answer anything at the maths olympiad."],"School play":["Acting","I forgot my lines in the school play."],"Talent show":["Music","The talent show crowd was not impressed."]};
 function schoolActions(list){
   return row(...list.filter(a=>life.age>=a[3]).map(([label,text,fx,,cost,risk])=>
     once(cost?`${label} (${usd(cost)})`:label,"school:"+label,()=>{
       pay(cost);
-      if(risk&&chance(risk[0])){apply(risk[2]);done(risk[1])}else{apply(fx);done(text)}
+      const c=CHECK[label];
+      if(c&&!chance(.15+life.skills[c[0]]/130)){apply({h:-8,p:-5,sk:{[c[0]]:3}});done(c[1])}
+      else if(label==="Make a new friend"&&!chance(.3+life.pop/140)){apply({h:-7,p:-4});done("I tried to make a friend but got brushed off.")}
+      else if(label==="Skip class"&&chance(.4)){apply({g:-12,warn:1});done("I skipped class and got caught. That is a warning.")}
+      else if(risk&&chance(risk[0])){apply(risk[2]);if(/prank|cheat/i.test(label))warn(label==="Cheat on a test"?2:1);done(risk[1])}
+      else{apply(fx);done(text)}
     },!canPay(cost))));
 }
-function enrol(name,kind,len,fee,skill,degree){
+function enrol(name,kind,len,fee,skill,degree,need=0){
+  if(kind!=="Trade school"&&!chance(Math.max(.08,Math.min(.95,.45+(life.grades-55)/90+(life.stats[2]-need)/90)))){bump(0,-10);return done(`${name} rejected my application.`)}
   const pays=/Wealthy|rich/.test(life.family)?"family":life.stats[2]>=85||life.grades>=90?"scholarship":"loan";
   life.uni={name,kind,len,fee,skill,degree,year:0,pays};
   if(life.job&&!life.job.part)life.job=null;
@@ -281,31 +374,34 @@ function studyTab(){
       heading("Things to do"),box(schoolActions(SCHOOL)),
       heading("Clubs and teams"),box(small(`Join up to 3. Each one builds a skill every year. (${life.clubs.length}/3)`),
         ...CLUBS.filter(c=>a>=c[2]).map(([n,k])=>{const on=life.clubs.includes(n);
-          return item(n,"Builds "+k,plain(on?"Leave":"Join",()=>{
+          return item(n,"Builds "+k,plain(on?"Leave":"Join",()=>{snap=measure();if(!on){life.used++;life.stress=clamp(life.stress+3)}
             on?life.clubs.splice(life.clubs.indexOf(n),1):life.clubs.push(n);
-            done(on?`I left the ${n} club.`:`I joined the ${n} club.`)},!on&&life.clubs.length>=3))})));
+            done(on?`I left the ${n} club.`:`I joined the ${n} club.`)},!on&&(life.clubs.length>=3||!timeLeft())))})));
   }else if(life.uni){
     const u=life.uni;
     out.push(box(item(u.name,`${u.kind}, year ${u.year+1} of ${u.len} · paid by ${u.pays}`,""),meter("Grades",life.grades),meter("Popularity",life.pop)),
       heading("Campus life"),box(row(
         ...CAMPUS.map(([label,text,fx,cost,risk])=>once(cost?`${label} (${usd(cost)})`:label,"campus:"+label,()=>{
           pay(cost);if(risk&&chance(risk[0])){apply(risk[2]);done(risk[1])}else{apply(fx);done(text)}},!canPay(cost))),
+        once("Cheat on an exam","ucheat",()=>{if(chance(.4)){life.uni=null;apply({h:-25});done("I was caught cheating and expelled from university.")}else{apply({g:18});done("I cheated on an exam and nobody noticed.")}}),
         u.pays==="loan"&&once("Apply for a scholarship","scholar",()=>{
           if(chance(life.grades/160)){u.pays="scholarship";done("I won a scholarship!")}else done("My scholarship application was rejected.")}),
-        once("Drop out","drop",()=>{life.uni=null;done(`I dropped out of ${u.name}.`)}))));
+        free("Drop out",()=>{life.uni=null;apply({h:-6});done(`I dropped out of ${u.name}.`)}))));
   }else{
     out.push(box(small((life.degrees.length?"Qualifications: "+life.degrees.join(", "):"Highest qualification: school certificate")+(life.debt?` · Debt ${usd(life.debt)}`:"")),
       small("Rich families pay your fees. 85+ smarts or 90+ grades earns a scholarship. Otherwise you take a loan.")));
     const has=n=>life.degrees.includes(n);
+    if(!life.cert)out.push(box(el("b",{textContent:"No school certificate"}),small("Universities will not take you. Trade school is still open."),row(
+      once("Sit the equivalency exam ($300)","equiv",()=>{life.money-=300;if(chance(life.stats[2]/120)){life.cert=true;done("I passed the equivalency exam!")}else{bump(0,-8);done("I failed the equivalency exam.")}},life.money<300))));
     out.push(heading("Higher education"),
       group("University",`${UNI.length} subjects, 4 years`,...UNI.filter(m=>!has(m[0])).map(([n,s,k])=>
-        item(n,s?`Needs ${s} smarts`:"Open to everyone",plain("Enrol",()=>enrol(n,"University",4,6000,k,n),life.stats[2]<s)))),
+        item(n,s?`Needs ${s} smarts`:"Open to everyone",once("Apply","uni:"+n,()=>enrol(n,"University",4,6000,k,n,s),life.stats[2]<s||!life.cert)))),
       group("Trade school",`${TRADE.length} courses, 1 to 2 years`,...TRADE.filter(m=>!has(m[0])).map(([n,y,f,s,k])=>
-        item(n,`${y} yr · ${usd(f)} a year${s?` · ${s} smarts`:""}`,plain("Enrol",()=>enrol(n,"Trade school",y,f,k,n),life.stats[2]<s)))),
+        item(n,`${y} yr · ${usd(f)} a year${s?` · ${s} smarts`:""}`,once("Enrol","trade:"+n,()=>enrol(n,"Trade school",y,f,k,n,s),life.stats[2]<s)))),
       group("Graduate school","Medicine, law, MBA and more",...GRAD.filter(g=>!has(g[4])).map(([n,y,f,s,d,from])=>{
         const ok=from==="any"?life.degrees.some(x=>UNI.some(u=>u[0]===x)):from.some(has);
         return item(n,`${y} yr · ${usd(f)} a year · ${s} smarts · ${from==="any"?"any university degree":"needs "+from.join(" or ")}`,
-          plain("Enrol",()=>enrol(n,"Graduate",y,f,"Science",d),!ok||life.stats[2]<s))})));
+          once("Apply","grad:"+n,()=>enrol(n,"Graduate",y,f,"Science",d,s),!ok||life.stats[2]<s))})));
   }
   if(a>=6)out.push(heading("Short courses"),group("Learn a skill",`${COURSES.length} courses`,...COURSES.filter(c=>a>=c[4]).map(([n,k,g,cost])=>
     item(n,`${usd(cost)}${familyPays(cost)?", family pays":""} · ${k} +${g}`,once("Take","course:"+n,()=>{pay(cost);apply({sk:{[k]:g}});done(`I took a ${n.toLowerCase()}.`)},!canPay(cost))))));
@@ -322,9 +418,9 @@ function jobsTab(){
   if(interview){
     const {q,opts,t,rank}=interview;const [title,money]=t[2][rank];
     return [heading(`Interview: ${title}`),box(el("b",{textContent:q}),...opts.map(([text,odds])=>plain(text,()=>{
-      interview=null;
+      interview=null;snap=measure();
       const bonus=Math.min(.15,((life.xp[t[0]]||0)+(life.xp.internship||0))*.04)+(life.stats[2]-50)/400;
-      if(chance(odds+bonus))hire(t[0],rank,title,money,false);else done(`I interviewed for ${title.toLowerCase()} but was not hired.`);
+      if(chance(odds+bonus-penalty()))hire(t[0],rank,title,money,false);else done(`I interviewed for ${title.toLowerCase()} but was not hired.`);
     },false,"answer")))];
   }
   if(j)out.push(heading("Your job"),box(item(j.title,`${j.part?"Part-time":j.field||"Full-time"} · ${usd(j.pay)} a year · ${j.years} yr`,""),
@@ -342,20 +438,20 @@ function jobsTab(){
         const lines=[];
         if(j.perf>=70&&(j.inRank||0)>=1&&chance(.2+(j.boss??50)/200)){promote(lines);done(lines[0])}
         else{j.boss=clamp((j.boss??50)-6);done("I was told I am not ready for a promotion yet.")}}),
-      once("Quit","quit",()=>{life.job=null;done(`I quit my job as ${j.title.toLowerCase()}.`)}))));
+      free("Quit",()=>{life.job=null;life.record.quits++;done(`I quit my job as ${j.title.toLowerCase()}.`)}))));
   if(a>=10)out.push(heading("Quick gigs"),group("Odd jobs","Once a year each",...GIGS.filter(g=>a>=g[1]).map(([n,,lo,hi])=>
-    item(n,`${usd(lo)} to ${usd(hi)}`,once("Do it","gig:"+n,()=>{const m=Math.round(rnd(lo,hi));life.money+=m;done(`${n}: I earned ${usd(m)}.`)})))));
+    item(n,`${usd(lo)} to ${usd(hi)}`,once("Do it","gig:"+n,()=>{if(chance(.18)){bump(0,-7);return done(`${n}: it went wrong and I earned nothing.`)}const m=Math.round(rnd(lo,hi));life.money+=m;done(`${n}: I earned ${usd(m)}.`)})))));
   if(a>=12&&a<65)out.push(heading("Part-time"),group("Part-time jobs",`${PART.filter(p=>a>=p[2]).length} open to your age`,...PART.map(([title,money,min,s])=>{
     const miss=lacking({age:min,s});
     return item(title,`${usd(money)} a year${miss?" · "+miss:""}`,once(j?.title===title?"Current":"Apply","job:"+title,()=>{
-      if(chance(.75))hire(null,0,title,money,true);else done(`I applied to be ${title.toLowerCase()} but was not hired.`)},miss||j?.title===title))})));
+      if(chance(.75-penalty()))hire(null,0,title,money,true);else done(`I applied to be ${title.toLowerCase()} but was not hired.`)},miss||j?.title===title))})));
   if(a>=18&&a<65){
     out.push(heading(`Full-time careers (${TRACKS.length} fields)`));
     if(life.uni)out.push(box(small("Finish or leave your studies to work full-time.")));
     else{
       const sorted=[...TRACKS].sort((x,y)=>!!lacking(x[1])-!!lacking(y[1]));
       for(const t of sorted){
-        const miss=lacking(t[1]),rank=(life.xp[t[0]]||0)>=8?Math.min(2,t[2].length-1):(life.xp[t[0]]||0)>=4?1:0,[title,money]=t[2][rank];
+        const miss=life.record.crimes&&CLEAN.includes(t[0])?"Your record rules this out":lacking(t[1]),rank=(life.xp[t[0]]||0)>=8?Math.min(2,t[2].length-1):(life.xp[t[0]]||0)>=4?1:0,[title,money]=t[2][rank];
         out.push(group(t[0],miss?"Locked":`Hiring: ${title}, ${usd(money)}`,
           small("Ladder: "+t[2].map(r=>r[0]).join(" → ")),miss?small(miss):null,
           once(j?.field===t[0]?"You work here":`Apply as ${title.toLowerCase()}`,"track:"+t[0],()=>{
@@ -382,19 +478,19 @@ function careersTab(){
         c.election&&next&&once("Run for higher office","elect",()=>{
           if(sp.fame>=next[2]&&chance(.35+(sp.fame-next[2])/60+life.skills.Leadership/400)){sp.rank++;bump(0,18);done(`I won the election and became ${next[0].toLowerCase()}!`)}
           else{sp.fame=clamp(sp.fame-12);bump(0,-12);done(`I lost the race for ${next[0].toLowerCase()}.`)}},sp.fame<next[2]),
-        once("Retire from this","spquit",()=>{life.special=null;done(`I left my career as ${c.name.toLowerCase()}.`)}))));
+        free("Retire from this",()=>{life.special=null;done(`I left my career as ${c.name.toLowerCase()}.`)}))));
   }
   for(const g of [...new Set(SPECIAL.map(c=>c.group))]){
     out.push(heading(g),box(...SPECIAL.filter(c=>c.group===g).map(c=>{
-      const miss=a<c.age?"From age "+c.age:a>(c.max||70)?"Too old to start":lacking(c.req);
+      const miss=life.record.crimes&&c.group==="Public service"?"Your record rules this out":a<c.age?"From age "+c.age:a>(c.max||70)?"Too old to start":lacking(c.req);
       const on=sp?.name===c.name;
       return item(c.name,on?"Your current career":miss||c.ranks.map(x=>x[0]).join(" → "),once(on?"Current":"Try out","try:"+c.name,()=>{
         const bonus=c.req.skill?(life.skills[c.req.skill[0]]-c.req.skill[1])/150:(life.stats[3]-50)/300;
-        if(chance(.55+bonus)){
+        if(chance(.35+bonus-penalty())){
           life.special={name:c.name,rank:0,fame:c.meter==="Approval"?20:5,years:0};
           if(life.job&&!life.job.part)life.job=null;
           done(`I started out as ${c.ranks[0][0].toLowerCase()}!`);
-        }else done(`I tried to become ${c.name.toLowerCase()} but did not make it this year.`);
+        }else{bump(0,-8);done(`I tried to become ${c.name.toLowerCase()} but did not make it this year.`)}
       },miss||on))})));
   }
   return out;
@@ -407,14 +503,15 @@ function bizTab(){
     const [type,,cost]=pick_;
     const input=el("input",{type:"text",id:"bizName",maxLength:28,value:`${life.name.split(" ").pop()}'s ${type}`});
     const open_=(loan)=>{
+      snap=measure();life.used++;
       const name=input.value.trim()||type;
       if(loan){life.debt+=cost}else pay(cost);
-      life.biz.push({type,name,invested:cost,rep:35,quality:45,staff:0,price:"normal",share:1,profit:0,years:0,branches:1});
+      life.biz.push({type,name,invested:cost,touched:true,rep:35,quality:45,staff:0,price:"normal",share:1,profit:0,years:0,branches:1});
       pick_=null;done(`I started ${name}${loan?" with a bank loan":""}.`);
     };
     return [heading("Name your "+type.toLowerCase()),box(el("label",{},"Business name",input),small("Start-up cost "+usd(cost)),row(
-      plain("Pay and open",()=>open_(false),!canPay(cost),"primary"),
-      a>=18&&plain("Open with a loan",()=>open_(true),life.debt+cost>Math.max(100000,life.money*5)),
+      plain("Pay and open",()=>open_(false),!canPay(cost)||!timeLeft(),"primary"),
+      a>=18&&plain("Open with a loan",()=>open_(true),!timeLeft()||life.debt+cost>Math.max(100000,life.money*5)),
       plain("Cancel",()=>{pick_=null;drawSheet()})))];
   }
   life.biz.forEach((b,i)=>{
@@ -429,34 +526,119 @@ function bizTab(){
         spend("Advertise",.1,()=>{b.rep=clamp(b.rep+14);done(`I advertised ${b.name}.`)}),
         spend("Improve quality",.12,()=>{b.quality=clamp(b.quality+16);done(`I upgraded things at ${b.name}.`)}),
         once("Work the floor",k+"floor",()=>{b.quality=clamp(b.quality+6);b.rep=clamp(b.rep+4);bump(0,-3);apply({sk:{Business:5,Leadership:3}});done(`I put in long hours at ${b.name}.`)}),
-        plain("Hire staff",()=>{b.staff++;done(`I hired someone at ${b.name}.`)},b.staff>=5*b.branches||b.type==="Lemonade stand"),
-        plain("Let staff go",()=>{b.staff--;done(`I let someone go from ${b.name}.`)},!b.staff),
+        free("Hire staff",()=>{b.staff++;done(`I hired someone at ${b.name}.`)},b.staff>=5*b.branches||b.type==="Lemonade stand"),
+        free("Let staff go",()=>{b.staff--;b.rep=clamp(b.rep-5);done(`I let someone go from ${b.name}.`)},!b.staff),
         spend("Open a new location",1,()=>{b.invested+=base;b.branches++;done(`${b.name} opened a new location.`)}),
         b.share>.5&&worth(b)>0&&once("Take an investor",k+"inv",()=>{const c=Math.round(worth(b)*.3);life.money+=c;b.share*=.75;done(`An investor paid ${usd(c)} for part of ${b.name}.`)},b.years<1),
-        once("Sell",k+"sell",()=>{const c=worth(b);life.money+=c;life.biz.splice(i,1);life.done={...life.done,[k+"sell"]:0};done(`I sold ${b.name} for ${usd(c)}.`)},!b.years),
-        once("Close down",k+"close",()=>{life.biz.splice(i,1);life.done={...life.done,[k+"close"]:0};done(`I closed ${b.name}.`)}))));
+        free("Sell",()=>{const c=worth(b);life.money+=c;life.biz.splice(i,1);done(`I sold ${b.name} for ${usd(c)}.`)},!b.years),
+        free("Close down",()=>{life.biz.splice(i,1);done(`I closed ${b.name}.`)}))));
   });
   out.push(heading("Start a business"),box(small(`You can run 3 at once. (${life.biz.length}/3)`),...VENTURES.map(v=>{
     const [type,min,cost,risk]=v;
     return item(type,`${usd(cost)} · ${risk>=.8?"very risky":risk>=.45?"risky":"steady"}${a<min?` · from age ${min}`:""}`,
       plain("Start",()=>{pick_=v;drawSheet();$("sbody").scrollTop=0},a<min||life.biz.length>=3))})));
   if(a>=18)out.push(heading("Bank"),box(small(`You owe ${usd(life.debt)}. Loans grow 5% a year and are paid back automatically.`),row(
-    ...[10000,50000,250000].map(n=>once("Borrow "+usd(n),"loan:"+n,()=>{life.money+=n;life.debt+=n;done(`I borrowed ${usd(n)} from the bank.`)},life.debt+n>Math.max(100000,life.money*3))),
-    plain("Repay",()=>{const n=Math.min(life.money,life.debt);life.money-=n;life.debt-=n;done(`I repaid ${usd(n)} of my loans.`)},!life.debt||!life.money))));
+    ...[10000,50000,250000].map(n=>free("Borrow "+usd(n),()=>{life.money+=n;life.debt+=n;done(`I borrowed ${usd(n)} from the bank.`)},life.debt+n>Math.max(100000,life.money*3))),
+    free("Repay",()=>{const n=Math.min(life.money,life.debt);life.money-=n;life.debt-=n;done(`I repaid ${usd(n)} of my loans.`)},!life.debt||!life.money))));
   return out;
 }
 const TABS={Study:studyTab,Jobs:jobsTab,Careers:careersTab,Business:bizTab};
 function drawSheet(){
-  const top=$("sbody").scrollTop;
+  const top=$("sbody").scrollTop,total=budget(),left=timeLeft();
+  const stress=meter("Stress",life.stress);if(life.stress>=65)stress.classList.add("bad");
+  $("vitals").replaceChildren(
+    el("div",{},el("b",{textContent:left?`Time left this year`:"No time left. Age up."}),el("div",{className:"dots"},...Array.from({length:total},(_,i)=>el("i",{className:i<left?"on":""})))),
+    stress);
   $("stabs").replaceChildren(...Object.keys(TABS).map(n=>{
-    const b=plain(n,()=>{tab=n;interview=pick_=null;$("note").hidden=true;drawSheet();$("sbody").scrollTop=0});
+    const b=plain(n,()=>{tab=n;interview=pick_=null;drawSheet();$("sbody").scrollTop=0});
     b.setAttribute("aria-current",n===tab);return b}));
-  $("sSub").textContent=`${jobTitle()||status()} · ${usd(life.money)}`;
+  $("sSub").textContent=life.record.crimes||life.record.fired||life.record.warnings?
+    `Record: warnings ${life.record.warnings} · firings ${life.record.fired} · offences ${life.record.crimes}`:"Clean record";
   $("sbody").replaceChildren(...TABS[tab]());$("sbody").scrollTop=top;
 }
+function closeWork(){$("sheet").hidden=true;$("life").classList.remove("working")}
 $("work").onclick=()=>{
   if(life.dead){ended();return}
+  if(!$("sheet").hidden){closeWork();return}
   interview=pick_=null;open.clear();tab=life.age<18?"Study":"Jobs";
-  $("note").hidden=true;drawSheet();$("sheet").showModal();$("sbody").scrollTop=0;
+  $("sheet").hidden=false;$("life").classList.add("working");drawSheet();$("sbody").scrollTop=0;
 };
-$("sClose").onclick=()=>$("sheet").close();
+$("sClose").onclick=closeWork;
+
+/* ---------- choices that come to you ---------- */
+// [id, when it can happen, title, situation, [[choice, [[weight, outcome, effects] ...]] ...]]
+const kid=(a,b)=>()=>life.age>=a&&life.age<=b;
+const working=()=>!!life.job, owner=()=>life.biz.length>0&&life.age>=16, famous=()=>!!life.special;
+const DILEMMAS=[
+["toy",kid(4,8),"The shiny toy","A classmate left a toy you really want on the bench.",[
+ ["Give it to the teacher",[[1,"The teacher praised me in front of everyone.",{p:6,h:6}]]],
+ ["Keep it",[[1,"I kept the toy and nobody found out. It felt a bit wrong.",{h:3}],[1,"Someone saw it in my bag. I was in trouble.",{h:-10,p:-12,warn:1}]]]]],
+["veg",kid(3,9),"Dinner standoff","Your plate is full of vegetables.",[
+ ["Eat them",[[1,"I ate every bite.",{hp:6,h:-3}]]],["Hide them",[[1,"I got away with it.",{h:5,hp:-4}],[1,"My parents found them in a plant pot.",{h:-7}]]]]],
+["bully",kid(8,17),"Trouble in the corridor","A bigger student is picking on someone from your class.",[
+ ["Tell a teacher",[[2,"The teacher stepped in. My classmate thanked me.",{p:5,h:6}],[1,"Some kids called me a snitch.",{p:-10,h:-4}]]],
+ ["Stand up to them",[[1,"They backed down. People were impressed.",{p:18,h:10}],[1,"It turned into a scuffle and we were both punished.",{hp:-12,warn:1,p:4}]]],
+ ["Walk past",[[1,"I walked past. I kept thinking about it all week.",{h:-9}]]]]],
+["test",kid(10,17),"The leaked answers","A friend offers you the answers to tomorrow's exam.",[
+ ["Refuse and revise",[[1,"I revised late and did it honestly.",{g:6,st:9,s:2}]]],
+ ["Take them",[[3,"I aced the exam. Nobody knows.",{g:20}],[2,"The leak was traced to us. Zero marks.",{g:-28,warn:2,h:-12}]]]]],
+["party",kid(14,24),"Big night","There is a party the night before something important.",[
+ ["Go",[[2,"I had the night of the year.",{h:12,p:10,g:-8,st:-14,perf:-8}],[1,"I overslept and missed everything the next day.",{g:-16,perf:-18,h:-6}]]],
+ ["Stay in",[[1,"I stayed in and was ready in the morning.",{g:7,perf:6,p:-5}]]]]],
+["phone",kid(11,17),"Screen time","Your parents want your phone off at ten.",[
+ ["Agree",[[1,"I slept properly for once.",{hp:6,st:-8,h:-3}]]],["Sneak it",[[1,"I scrolled until three every night.",{h:5,g:-9,hp:-6}],[1,"I got caught and lost the phone for a month.",{h:-11,p:-6}]]]]],
+["wallet",()=>life.age>=12,"A wallet on the pavement","It is full of cash and has an ID card inside.",[
+ ["Return it",[[3,"The owner thanked me warmly.",{h:9}],[1,"The owner insisted on giving me a reward.",{h:9,m:300}]]],
+ ["Keep the cash",[[3,"I pocketed the money.",{m:450,h:-4}],[1,"A camera caught me. The police got involved.",{h:-18,crime:true,warn:1}]]]]],
+["boss_late",working,"Unpaid weekend","Your boss asks you to work all weekend for nothing.",[
+ ["Do it",[[1,"My boss noticed the effort.",{boss:16,perf:9,st:18}]]],["Say no politely",[[2,"My boss accepted it, a little coldly.",{boss:-8,st:-6}],[1,"My boss held it against me.",{boss:-22,perf:-6}]]],
+ ["Complain loudly",[[1,"The team backed me and the request was dropped.",{h:8,boss:-12}],[1,"I was let go for my attitude.",{fired:true,h:-16}]]]]],
+["till",working,"Nobody is counting","The accounts have a gap you could quietly use.",[
+ ["Report it",[[1,"My honesty earned real trust.",{boss:18,perf:4}]]],["Ignore it",[[1,"I left it alone.",{}]]],
+ ["Take the money",[[1,"I took it and nobody has noticed.",{m:6000,st:16}],[1,"An audit caught me. I was fired and fined.",{fired:true,crime:true,m:-9000,h:-25}]]]]],
+["credit",working,"Stolen idea","A coworker presents your idea as their own.",[
+ ["Raise it calmly",[[2,"The truth came out and I got the credit.",{perf:10,boss:8}],[1,"Nobody believed me.",{h:-9,st:8}]]],
+ ["Let it go",[[1,"They got praised for my work.",{h:-8,perf:-6}]]],["Shout at them",[[1,"I made a scene and got a formal complaint.",{boss:-20,perf:-10,h:4}]]]]],
+["rival_offer",working,"Poached","Another company offers more pay for a risky new role.",[
+ ["Take it",[[2,"The move paid off.",{raise:.3,h:10,boss:0}],[1,"The new company collapsed within months.",{fired:true,h:-18}]]],
+ ["Use it to bargain",[[1,"My boss matched part of the offer.",{raise:.15,h:6}],[1,"My boss told me to go ahead and leave.",{boss:-18,st:10}]]],
+ ["Stay loyal",[[1,"My boss appreciated the loyalty.",{boss:12}]]]]],
+["sick_work",working,"Coming down with something","You feel ill and a big deadline is due.",[
+ ["Work through it",[[1,"I delivered, then felt awful.",{perf:12,hp:-10,st:10}],[1,"I made a serious mistake while feverish.",{perf:-16,hp:-12}]]],
+ ["Take sick leave",[[1,"I rested and recovered.",{hp:7,perf:-6,st:-10}]]]]],
+["review",owner,"One-star storm","An angry review of your business is spreading.",[
+ ["Apologise and fix it",[[1,"Customers respected the response.",{m:-500,br:8,bq:6}]]],["Argue back",[[1,"People took my side.",{br:9}],[3,"It made everything much worse.",{br:-24,h:-9,st:10}]]],["Ignore it",[[1,"It lingered for months.",{br:-11}]]]]],
+["cheap",owner,"A cheaper supplier","You can cut costs with lower-grade supplies.",[
+ ["Keep quality",[[1,"Regulars noticed I never cut corners.",{br:5,bq:5}]]],["Switch",[[1,"I saved money and few noticed.",{m:3000,bq:-14}],[1,"Customers noticed fast.",{m:1500,br:-22,bq:-18}]]]]],
+["tax",()=>owner()&&life.age>=18,"Tax season","You could leave some cash sales off the books.",[
+ ["Declare everything",[[1,"I paid every bit I owed.",{m:-800,h:2}]]],["Hide some",[[2,"I kept the extra money.",{m:5000,st:14}],[1,"I was audited, fined and given a record.",{m:-15000,crime:true,br:-14,h:-18}]]]]],
+["scandal",famous,"Cameras outside","A false rumour about you is trending.",[
+ ["Answer it honestly",[[2,"Fans believed me.",{fame:6}],[1,"Answering only fed it.",{fame:-10,st:12}]]],["Stay silent",[[1,"It faded slowly.",{fame:-6,st:6}]]],["Stir it up",[[1,"The drama made me bigger.",{fame:15,h:-6}],[2,"Sponsors walked away.",{fame:-18,m:-5000}]]]]],
+["invest",()=>life.age>=20&&life.money>=2000,"Hot tip","A friend swears an investment will triple your money.",[
+ ["Put in half your savings",[[1,"It actually tripled that stake!",{win:true,h:18}],[3,"It was worthless. The money is gone.",{lose:true,h:-18,st:12}]]],["Pass",[[1,"I kept my money safe.",{}]]]]],
+["lend",()=>life.age>=18&&life.money>=1000,"A loan to a friend","An old friend asks to borrow $1,000.",[
+ ["Lend it",[[1,"They paid me back with a thank-you gift.",{m:200,h:8}],[1,"They stopped answering my calls.",{m:-1000,h:-10}]]],["Say no",[[1,"Things have been awkward since.",{h:-5}]]]]],
+["gym",()=>life.age>=18&&life.age<=70,"Check-up","The doctor says you need to look after yourself.",[
+ ["Change your habits",[[1,"I felt better within months.",{hp:11,st:-8,h:3}]]],["Shrug it off",[[2,"I carried on as before.",{hp:-9}],[1,"I ended up in hospital with a big bill.",{hp:-20,m:-3000,h:-10}]]]]],
+["scam",()=>life.age>=18,"You have won!","A message says you won a prize and need to pay a small fee.",[
+ ["Delete it",[[1,"Obviously a scam.",{}]]],["Pay the fee",[[1,"It was a scam and they emptied some of my account.",{m:-2500,h:-12}]]]]]];
+function dilemma(id){
+  const d=DILEMMAS.find(x=>x[0]===id);if(!d){life.pending=null;return}
+  const [,,title,text,choices]=d;
+  popup(title,text,[],choices.map(([label,outcomes])=>plain(label,()=>{
+    let roll=Math.random()*outcomes.reduce((a,o)=>a+o[0],0);
+    const [,result,fx]=outcomes.find(o=>(roll-=o[0])<0);
+    snap=measure();life.pending=null;
+    const half=Math.round(life.money/2);
+    apply(fx);if(fx.win)life.money+=half*2;if(fx.lose)life.money-=half;
+    done(result);
+  })));
+}
+function afterYear(){
+  if(life.age<4||Math.random()>.7)return;
+  const pool=DILEMMAS.filter(d=>d[1]()&&!(life.age-(life.seen[d[0]]??-99)<8));
+  if(!pool.length)return;
+  const d=pool[Math.random()*pool.length|0];
+  life.seen[d[0]]=life.age;life.pending=d[0];saveLife();dilemma(d[0]);
+}
+$("pop").addEventListener("cancel",e=>e.preventDefault());

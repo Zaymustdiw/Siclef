@@ -93,13 +93,26 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 #toast{position:fixed;left:50%;bottom:calc(180px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--surface);border-radius:99px;padding:10px 18px;font-weight:700;font-size:14px;white-space:nowrap;pointer-events:none;animation:rise .3s ease-out}
 .actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-#sheet{margin:auto auto 0;width:min(520px,100%);max-width:100%;height:94%;max-height:94%;padding:0;border-radius:24px 24px 0 0;text-align:left;background:var(--bg);overflow:hidden}
-#sheet[open]{display:flex;flex-direction:column;animation:sheet .35s ease-out}
-@keyframes sheet{from{transform:translateY(100%)}}
-.shead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 16px 10px}
+#sheet{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
+#life.working #meters,#life.working .logwrap{display:none}
+#life.working #work{color:var(--accent);background:#ecebfd}
+#vitals{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center;margin:0 0 10px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;flex:none}
+#vitals .dots{display:flex;gap:5px;margin-top:4px}
+#vitals .dots i{width:14px;height:14px;border-radius:50%;background:var(--field);border:1px solid var(--line)}
+#vitals .dots i.on{background:var(--accent);border-color:var(--accent)}
+#vitals b{font-size:13px}
+.meter.bad i{background:var(--err)}
+#pop{max-height:90%;overflow-y:auto}
+#pop p{color:var(--ink)}
+#pop .choices{display:flex;flex-direction:column;gap:8px}
+#pop .choices .pill{white-space:normal;border-radius:14px}
+.deltas{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 16px}
+.deltas span{font-size:13px;font-weight:700;border-radius:99px;padding:4px 10px;background:#e3f4ea;color:#14663a}
+.deltas span.down{background:#fdecea;color:var(--err)}
+.shead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 0 8px}
 #note{margin:0 16px 10px;padding:10px 14px;border-radius:14px;background:#ecebfd;color:var(--ink);font-weight:700;font-size:14px}
 #sSub{color:var(--muted)}
-#stabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0 16px 10px;padding:4px;border-radius:99px;background:#ececf1;flex:none}
+#stabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0 0 10px;padding:4px;border-radius:99px;background:#ececf1;flex:none}
 #stabs .pill{border:0;background:none;padding:8px 0}
 #stabs .pill[aria-current="true"]{background:var(--surface);box-shadow:0 1px 4px #0000001f}
 .box,#sbody h3{flex:none}
@@ -115,7 +128,7 @@ details>.pill{display:block}
 .skills{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
 #sbody .pill.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 #sbody .pill.answer{white-space:normal;text-align:left;border-radius:14px;font-size:14px}
-#sbody{flex:1;overflow-y:auto;min-height:0;padding:0 16px calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
+#sbody{flex:1;overflow-y:auto;padding:0 0 8px!important;min-height:0;padding:0 16px calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
 #sbody h3{font:800 15px var(--display);margin:10px 0 0}
 .box{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .item{display:flex;align-items:center;gap:12px;justify-content:space-between}
@@ -180,6 +193,12 @@ details>.pill{display:block}
     <div class="who"><h2 id="lName"></h2><p id="lStatus"></p></div>
     <div class="money"><span id="lMoney"></span><small>Bank balance</small></div>
   </div>
+  <section id="sheet" hidden>
+    <div class="shead"><div><h2 id="sTitle">Occupation</h2><small id="sSub"></small></div><button type="button" class="pill" id="sClose">Back</button></div>
+    <div id="vitals"></div>
+    <div id="stabs"></div>
+    <div id="sbody"></div>
+  </section>
   <div id="meters"></div>
   <div class="logwrap">
     <div id="log" aria-live="polite"></div>
@@ -196,12 +215,7 @@ details>.pill{display:block}
 </div>
 <div id="toast" role="status" hidden></div>
 
-<dialog id="sheet" aria-labelledby="sTitle">
-  <div class="shead"><div><h2 id="sTitle">Occupation</h2><small id="sSub"></small></div><button type="button" class="pill" id="sClose">Close</button></div>
-  <div id="stabs"></div>
-  <p id="note" role="status" hidden></p>
-  <div id="sbody"></div>
-</dialog>
+<dialog id="pop" aria-labelledby="pTitle"><h2 id="pTitle"></h2><p id="pText"></p><div class="deltas" id="pDelta"></div><div class="choices" id="pChoices"></div></dialog>
 
 <dialog id="done"><h2 id="dTitle"></h2><p id="dText"></p><div class="actions"><button type="button" class="pill" id="close">Keep playing</button><button type="button" class="pill primary" id="restart">New life</button></div></dialog>
 
@@ -333,7 +347,7 @@ let life=null,toastTimer;
 const clamp=v=>Math.max(0,Math.min(100,Math.round(v)));
 const status=()=>life.dead?"Passed away":life.age<3?"Baby":life.age<6?"Little kid":life.age<18?"Student":life.age<65?"Adult":"Retired";
 function saveLife(){try{life?localStorage.setItem("siclef.life",JSON.stringify(life)):localStorage.removeItem("siclef.life")}catch(e){}}
-function showLife(on){$("app").hidden=on;$("life").hidden=!on}
+function showLife(on){closeWork();$("app").hidden=on;$("life").hidden=!on}
 function entry(y){
   const s=document.createElement("section"),h=document.createElement("h3");
   h.textContent="Age "+y.age;s.append(h,...y.lines.map(t=>{const p=document.createElement("p");p.textContent=t;return p}));
@@ -350,6 +364,7 @@ function openLife(){
   showLife(true);
   $("log").replaceChildren(...life.log.map(entry));
   drawLife();$("log").scrollTop=$("log").scrollHeight;
+  if(life.pending&&!life.dead)dilemma(life.pending);
 }
 function birth(){
   const first=$("first").value.trim(),c=$("country").value;
@@ -359,6 +374,7 @@ function birth(){
 }
 function ageUp(){
   if(life.dead){ended();return}
+  closeWork();
   const age=++life.age,lines=[],delta=[0,0,0,0];
   if(age===6)lines.push("I started primary school.");
   if(age===12)lines.push("I started secondary school.");
@@ -382,7 +398,7 @@ function ageUp(){
   const y={age,lines};life.log.push(y);saveLife();
   $("log").append(entry(y));drawLife();
   $("log").scrollTo({top:$("log").scrollHeight,behavior:calm?"auto":"smooth"});
-  if(life.dead)ended();
+  if(life.dead)ended();else afterYear();
 }
 function ask(title,text,keep){$("dTitle").textContent=title;$("dText").textContent=text;$("close").textContent=keep;$("done").showModal()}
 const ended=()=>ask("Rest in peace",`${life.name} lived to ${life.age} and left $${life.money.toLocaleString("en-US")} behind.`,"Read my story");
