@@ -1,7 +1,7 @@
 /* Occupation: study, jobs, special careers and businesses. Loaded after the main script. */
 const usd=n=>(n<0?"-$":"$")+Math.abs(Math.round(n)).toLocaleString("en-US");
 const rnd=(a,b)=>a+Math.random()*(b-a);
-const chance=p=>Math.random()<p;
+const chance=p=>Math.random()<p+(((typeof life!=="undefined"&&life&&life.luck!=null)?life.luck:50)-50)/700;
 const SKILLS=["Maths","Science","Language","Computing","Art","Music","Sports","Acting","Cooking","Writing","Business","Leadership"];
 const TALENT_SKILL={Music:["Music"],Sports:["Sports"],Academics:["Maths","Science"],Art:["Art"],Acting:["Acting"],Business:["Business"]};
 
@@ -569,7 +569,7 @@ function drawSheet(){
   $("sbody").replaceChildren(...TABS[tab]());$("sbody").scrollTop=top;
 }
 let screenName="work";
-const DOCK=["work","people","assets"];
+const DOCK=["work","people","assets","menu"];
 function closeWork(){$("sheet").hidden=true;$("life").classList.remove("working");DOCK.forEach(id=>$(id).removeAttribute("aria-current"))}
 function showScreen(name){
   closeWork();screenName=name;

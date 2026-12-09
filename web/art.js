@@ -148,12 +148,13 @@ const HAIR=["#1d1a1a","#3a2418","#5d3a1f","#8a5a2b","#c99a4a","#a8442a","#14101c
 const SHIRT=["#4f46e5","#0d918c","#e5484d","#f2761b","#8b45e0","#2b6fe8","#1f9d55","#e0408c","#5a677d"];
 const BACK=["#e7e5ff","#ddf4f2","#ffe5e5","#ffeeda","#f0e4ff","#deecff","#e0f6e8","#ffe4f1"];
 // the same seed always draws the same person; they grow up and go grey with age
-function face(seed,g,age,skin,mood=60){
+function face(seed,g,age,skin,mood=60,look=null){
   let s=(seed>>>0)||1;const rnd=n=>{s^=s<<13;s>>>=0;s^=s>>17;s^=s<<5;s>>>=0;return s%n};
   const sk=SKIN[skin]||SKIN[2];let hair=HAIR[skin>=4?[0,1,6][rnd(3)]:rnd(HAIR.length)];
-  const back=BACK[rnd(BACK.length)],shirt=SHIRT[rnd(SHIRT.length)],style=rnd(4),eyes=rnd(3),glasses=rnd(5)===0,beard=rnd(4),brow=rnd(2);
-  const old=age>=62,baby=age<4;if(old)hair=["#c9c9cf","#e4e4e8","#a9a9b2"][rnd(3)];else if(age>=48&&rnd(2))hair="#8c8587";
-  const long=g==="f"||(g==="x"&&style>1);
+  let style,eyes,glasses,beard,iris="#3a2418";const back=BACK[rnd(BACK.length)],shirt=SHIRT[rnd(SHIRT.length)],brow=(style=rnd(4),eyes=rnd(3),glasses=rnd(5)===0,beard=rnd(4),rnd(2));
+  if(look){if(look.hair)hair=look.hair;if(look.style>=0)style=look.style;if(look.eye){eyes=1;iris=look.eye}if(look.glasses>=0)glasses=!!look.glasses;if(look.beard>=0)beard=look.beard?0:1}
+  const old=age>=62,baby=age<4;if(old&&!(look&&look.hair))hair=["#c9c9cf","#e4e4e8","#a9a9b2"][rnd(3)];else if(age>=48&&rnd(2))hair="#8c8587";
+  const long=look&&look.len>=0?look.len===1:g==="f"||(g==="x"&&style>1);
   let o=`<circle cx="32" cy="32" r="32" fill="${back}"/>`;
   if(long&&!baby)o+=[`<path d="M13 52V28C13 4 51 4 51 28v24z"/>`,`<path d="M15 42V27C15 5 49 5 49 27v15c-6 5-28 5-34 0z"/>`,`<circle cx="32" cy="10" r="8"/><path d="M15 34V27C15 7 49 7 49 27v7z"/>`,`<path d="M12 55c4-8 2-20 2-27C14 5 50 5 50 28c0 7-2 19 2 27z"/>`][style].replace(/\/>/g,` fill="${hair}"/>`);
   o+=`<path d="M10 64c1-13 11-17 22-17s21 4 22 17z" fill="${shirt}"/><rect x="27" y="40" width="10" height="11" rx="5" fill="${sk}"/>`;
@@ -167,7 +168,7 @@ function face(seed,g,age,skin,mood=60){
   }
   const y=baby?30:29;
   o+=eyes===0?`<circle cx="25" cy="${y}" r="2.200" fill="#1d1a2b"/><circle cx="39" cy="${y}" r="2.200" fill="#1d1a2b"/>`
-    :eyes===1?`<ellipse cx="25" cy="${y}" rx="3" ry="2.600" fill="#fff"/><ellipse cx="39" cy="${y}" rx="3" ry="2.600" fill="#fff"/><circle cx="25" cy="${y}" r="1.700" fill="#3a2418"/><circle cx="39" cy="${y}" r="1.700" fill="#3a2418"/>`
+    :eyes===1?`<ellipse cx="25" cy="${y}" rx="3" ry="2.600" fill="#fff"/><ellipse cx="39" cy="${y}" rx="3" ry="2.600" fill="#fff"/><circle cx="25" cy="${y}" r="1.700" fill="${iris}"/><circle cx="39" cy="${y}" r="1.700" fill="${iris}"/>`
     :`<path d="M22 ${y}q3-3 6 0M36 ${y}q3-3 6 0" fill="none" stroke="#1d1a2b" stroke-width="1.800" stroke-linecap="round"/>`;
   o+=`<path d="M22 ${y-5-brow}q3-2 6 0M36 ${y-5-brow}q3-2 6 0" fill="none" stroke="${baby?sk:hair}" stroke-width="1.600" stroke-linecap="round"/>`;
   o+=`<path d="${mood>=70?"M26 36q6 7 12 0z":mood>=40?"M27 37q5 4 10 0":mood>=20?"M27 38h10":"M27 40q5-4 10 0"}" fill="${mood>=70?"#8c2f3d":"none"}" stroke="#8c2f3d" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>`;

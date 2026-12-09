@@ -45,7 +45,7 @@ function makeFamily(){
   const mum=between(19,38),dad=mum+between(-2,8);
   person("mother",mum,{g:"f",last:lastName,skin:life.skin,rel:between(60,95)});
   person("father",dad,{g:"m",last:lastName,skin:life.skin,rel:between(55,95)});
-  for(let i=any([0,0,1,1,1,2,3]);i>0;i--)person("sibling",between(1,10),{last:lastName,skin:life.skin,rel:between(40,85)});
+  for(let i=life.sibCount??any([0,0,1,1,1,2,3]);i>0;i--)person("sibling",between(1,10),{last:lastName,skin:life.skin,rel:between(40,85)});
 }
 // keeps classmates and coworkers matching where you are now
 function sync(){

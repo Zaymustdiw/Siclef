@@ -23,10 +23,10 @@ h1{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1}
 header p{margin:2px 0 0;color:var(--muted);font-size:14px}
 .pill{background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:11px 18px;font-weight:700;white-space:nowrap;transition:transform .35s var(--spring)}
 button:active,.chips label:active span{transform:scale(.93)}
-nav{background:#ececf1;margin:0 16px;position:relative;display:grid;grid-template-columns:repeat(4,1fr);padding:5px;border-radius:99px;flex:none}
-nav button{position:relative;z-index:1;padding:8px 0;font-weight:700;font-size:14px;border-radius:99px;color:var(--muted)}
+nav{background:#ececf1;margin:0 16px;position:relative;display:grid;--n:6;grid-template-columns:repeat(var(--n),1fr);padding:5px;border-radius:99px;flex:none}
+nav button{position:relative;z-index:1;padding:8px 0;font-weight:700;font-size:13px;min-width:0;border-radius:99px;color:var(--muted)}
 nav button[aria-current="true"]{color:var(--ink)}
-#blob{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/4);border-radius:99px;background:var(--surface);box-shadow:0 1px 4px #0000001f}
+#blob{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/var(--n));border-radius:99px;background:var(--surface);box-shadow:0 1px 4px #0000001f}
 #deck{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
 #deck::-webkit-scrollbar{display:none}
 .slide{flex:0 0 100%;min-width:0;height:100%;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;padding-block:16px;scrollbar-width:none;display:flex;flex-direction:column;gap:14px}
@@ -174,6 +174,23 @@ summary .named b{display:block}
 #pArt:empty{display:none}
 #pArt svg.face{width:84px;height:84px}
 #me svg.face{width:44px;height:44px}
+.body{display:flex;flex-direction:column;gap:16px}
+.card h2.sub{font-size:19px;margin-top:6px}
+.rs{gap:4px}
+.rl{display:flex;justify-content:space-between;align-items:baseline}
+.rl b{color:var(--accent);font-variant-numeric:tabular-nums}
+.rs small,.hint{color:var(--muted);font-weight:400;font-size:13px;margin:0;min-height:1em}
+.rs input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--accent)}
+.lookbox{display:flex;flex-direction:column;align-items:center;gap:10px}
+#lookFace svg.face{width:132px;height:132px}
+.chips.sw{gap:10px}
+.chips.sw label{flex:0 0 auto}
+.chips.sw span{width:34px;height:34px;padding:0;border-radius:50%}
+.chips.sw span.t{width:auto;border-radius:99px;padding:0 14px;display:grid;place-items:center;font-size:14px}
+.chips.sw input:checked+span:not(.t){box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--accent);transform:scale(1.06)}
+#rFace{float:right;margin-left:12px}
+#rFace svg.face{width:64px;height:64px}
+.chips.pro span{border:1px solid var(--line);background:var(--field);border-radius:99px;padding:6px 12px;font-size:14px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
@@ -184,32 +201,38 @@ summary .named b{display:block}
     <button type="button" class="pill" id="random">Randomize</button>
   </header>
   <nav aria-label="Steps"><span id="blob"></span>
-    <button type="button">Name</button><button type="button">Origin</button><button type="button">Gifts</button><button type="button">Born</button>
+    <button type="button">Name</button><button type="button">Look</button><button type="button">Origin</button><button type="button">You</button><button type="button">Gifts</button><button type="button">Born</button>
   </nav>
   <div id="deck">
     <section class="slide pad"><div class="card">
       <h2>Who are you?</h2>
       <label>First name<input type="text" id="first" maxlength="20" autocomplete="off"></label>
       <label>Last name<input type="text" id="last" maxlength="20" autocomplete="off"></label>
+      <label>Nickname (optional)<input type="text" id="nick" maxlength="14" autocomplete="off"></label>
       <p class="msg" id="msg" role="alert" hidden></p>
       <fieldset><legend>Gender</legend><div class="chips" id="gender"></div></fieldset>
     </div></section>
+    <section class="slide pad"><div class="card"><h2>How you look</h2><div id="lookBody" class="body"></div></div></section>
     <section class="slide pad"><div class="card">
       <h2>Where and when?</h2>
       <label>Country<select id="country"></select></label>
       <label>City<select id="city"></select></label>
       <div class="row"><label>Birth month<select id="month"></select></label><label>Day<select id="day"></select></label></div>
+      <p class="hint" id="zodiac"></p>
+      <div id="bornBody" class="body"></div>
     </div></section>
+    <section class="slide pad"><div class="card"><h2>Who you are</h2><div id="youBody" class="body"></div></div></section>
     <section class="slide pad"><div class="card">
       <h2>What life hands you</h2>
       <fieldset><legend>Family background</legend><div class="chips" id="family"></div></fieldset>
       <fieldset><legend>Special talent</legend><div class="chips" id="talent"></div></fieldset>
+      <div id="talentBody" class="body"></div>
     </div></section>
     <section class="slide pad">
       <div class="record" aria-live="polite">
-        <small>Certificate of birth</small>
+        <div id="rFace"></div><small>Certificate of birth</small>
         <h2 id="rName"></h2>
-        <dl><dt>Born in</dt><dd id="rPlace"></dd><dt>Birthday</dt><dd id="rDate"></dd><dt>Gender</dt><dd id="rGender"></dd><dt>Family</dt><dd id="rFamily"></dd><dt>Talent</dt><dd id="rTalent"></dd></dl>
+        <dl><dt>Born in</dt><dd id="rPlace"></dd><dt>Birthday</dt><dd id="rDate"></dd><dt>Gender</dt><dd id="rGender"></dd><dt>Family</dt><dd id="rFamily"></dd><dt>Talent</dt><dd id="rTalent"></dd><dt>Sign</dt><dd id="rSign"></dd><dt>Size</dt><dd id="rHeight"></dd><dt>Nature</dt><dd id="rTraits"></dd><dt>Hobby</dt><dd id="rHobby"></dd></dl>
       </div>
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2>Your stats</h2><button type="button" class="pill" id="reroll">Randomize</button></div>
@@ -226,7 +249,7 @@ summary .named b{display:block}
 
 <div id="life" class="pad" hidden>
   <div class="bar">
-    <button type="button" class="icon" data-wip="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+    <button type="button" class="icon" id="menu" aria-label="Profile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
     <div class="brand"><svg class="logo" aria-hidden="true"><use href="#mark"/></svg><b>Siclef</b></div>
   </div>
   <div class="top">
@@ -325,7 +348,7 @@ function randomize(){
 }
 function clearError(){$("msg").hidden=true;["first","last"].forEach(k=>$(k).removeAttribute("aria-invalid"))}
 function update(e){
-  if(e.target.type==="range"){const i=+e.target.id.slice(1);stats[i]=+e.target.value;$("o"+i).value=stats[i];save();return}
+  if(e.target.type==="range"&&/^f\d$/.test(e.target.id)){const i=+e.target.id.slice(1);stats[i]=+e.target.value;$("o"+i).value=stats[i];save();return}
   if(e.target.id==="country")cities();
   if(e.target.id==="month")days();
   clearError();render();save();
@@ -341,9 +364,9 @@ function setPage(i){
   slides.forEach((s,n)=>{s.classList.toggle("on",n===i);s.inert=n!==i});
   tabs.forEach((t,n)=>t.setAttribute("aria-current",n===i));
   $("back").disabled=i===0;
-  $("next").textContent=i===3?"Be born":"Next";
+  $("next").textContent=i===slides.length-1?"Be born":"Next";
 }
-const go=i=>deck.scrollTo({left:Math.max(0,Math.min(3,i))*deck.clientWidth,behavior:calm?"auto":"smooth"});
+const go=i=>deck.scrollTo({left:Math.max(0,Math.min(slides.length-1,i))*deck.clientWidth,behavior:calm?"auto":"smooth"});
 function onScroll(){
   const w=deck.clientWidth||1,x=deck.scrollLeft/w,stretch=Math.abs(x-Math.round(x));
   $("blob").style.transform=`translateX(${x*100}%) scale(${1+stretch*.7},${1-stretch*.28})`;
@@ -366,7 +389,7 @@ function missingName(){
 }
 $("next").onclick=()=>{
   if(missingName())return;
-  if(page<3){go(page+1);return}
+  if(page<slides.length-1){go(page+1);return}
   birth();
 };
 $("random").onclick=()=>{randomize();const s=slides[page];s.classList.remove("on");void s.offsetWidth;s.classList.add("on")};
@@ -395,7 +418,7 @@ function entry(y){
   return s;
 }
 function drawLife(){
-  $("me").innerHTML=face(life.seed,life.gender,life.age,life.skin,life.dead?40:life.stats[0]);
+  $("me").innerHTML=face(life.seed,life.gender,life.age,life.skin,life.dead?40:life.stats[0],life.look);
   $("lName").textContent=(FLAGS[life.country]||"")+" "+life.name;
   $("lStatus").textContent=(!life.dead&&jobTitle()||status())+" · Age "+life.age;
   $("lMoney").textContent="$"+life.money.toLocaleString("en-US");
@@ -412,7 +435,7 @@ function birth(){
   const first=$("first").value.trim(),c=$("country").value;
   life={name:first+" "+$("last").value.trim(),country:c,gender:{Male:"m",Female:"f"}[radio("gender")]||"x",family:radio("family"),talent:radio("talent"),age:0,money:0,dead:false,stats:[...stats],
     log:[{age:0,lines:[`I was born in ${$("city").value}, ${c} on ${$("day").value} ${$("month").value}.`,`My name is ${first} ${$("last").value.trim()}.`,`My family is ${WEALTH[radio("family")]}.`]}]};
-  upgrade();makeFamily();
+  creationPre(life);upgrade();makeFamily();creationPost(life);
   const folks=life.people.filter(p=>p.role==="sibling").map(p=>p.first);
   if(folks.length)life.log[0].lines.push(`I have ${folks.length===1?"a sibling":folks.length+" siblings"}: ${folks.join(", ")}.`);
   saveLife();openLife();
@@ -462,15 +485,16 @@ document.querySelectorAll("[data-wip]").forEach(b=>b.onclick=()=>{
 <script src="art.js"></script>
 <script src="occupation.js"></script>
 <script src="world.js"></script>
+<script src="create.js"></script>
 <script>
 (function start(){
   let d=null;try{d=JSON.parse(localStorage.getItem("siclef.draft"))}catch(e){}
   days();
   if(d&&C[d.country]&&Array.isArray(d.stats)){
     $("country").value=d.country;cities();$("month").value=d.month;days();
-    FIELDS.forEach(k=>$(k).value=d[k]);RADIOS.forEach(k=>setRadio(k,d[k]));stats=d.stats;showStats();render();
+    FIELDS.forEach(k=>d[k]!==undefined&&($(k).value=d[k]));RADIOS.forEach(k=>d[k]!==undefined&&setRadio(k,d[k]));stats=d.stats;showStats();render();
   }else randomize();
-  onScroll();
+  restoreExtras(d);refresh();onScroll();
   try{const l=JSON.parse(localStorage.getItem("siclef.life"));if(l&&Array.isArray(l.log)&&Array.isArray(l.stats)){life=l;openLife()}}catch(e){}
 })();
 </script>

@@ -2,11 +2,11 @@
 
 Live your alt liv3!!
 
-A life simulator game. Version 0.9 has character creation, Age Up with choice events, Occupation, Relationships with generated people and pets, Assets and investments, and original in-game art. Activities and the menu are work in progress.
+A life simulator game. Version 0.10 has character creation, Age Up with choice events, Occupation, Relationships with generated people and pets, Assets and investments, and original in-game art. Activities and the menu are work in progress.
 
 Download the app: [dist/Siclef.apk](dist/Siclef.apk) (open it on GitHub, then press the download button).
 
-- `web/index.html` is the game, `web/occupation.js` is the Occupation menu, `web/world.js` is people and assets, `web/art.js` draws the icons and faces
+- `web/index.html` is the game, `web/occupation.js` is the Occupation menu, `web/world.js` is people and assets, `web/art.js` draws the icons and faces, `web/create.js` is the extra character creation options
 - `app/` is the Android wrapper
 - `dist/Siclef.apk` is the installable app (Android 7.0+)
 
