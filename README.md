@@ -2,7 +2,7 @@
 
 Live your alt liv3!!
 
-A life simulator game. Version 0.12 adds Activities (health, fun, gambling, crime and prison, loans, moving abroad, ribbons), a bigger shop and a list-style jobs screen. Version 0.11 has a Studio for music, books, screen and video careers (your own releases, genres, vibes, bands, tours), and character creation, Age Up with choice events, Occupation, Relationships with generated people and pets, Assets and investments, and original in-game art. Activities and the menu are work in progress.
+A life simulator game. Version 0.13 has a new dark neon theme, 40 more choices, world news, random events and pensions. Version 0.12 adds Activities (health, fun, gambling, crime and prison, loans, moving abroad, ribbons), a bigger shop and a list-style jobs screen. Version 0.11 has a Studio for music, books, screen and video careers (your own releases, genres, vibes, bands, tours), and character creation, Age Up with choice events, Occupation, Relationships with generated people and pets, Assets and investments, and original in-game art. Activities and the menu are work in progress.
 
 Download the app: [dist/Siclef.apk](dist/Siclef.apk) (open it on GitHub, then press the download button).
 

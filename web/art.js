@@ -71,7 +71,7 @@ warn:'<path d="M12 3l10 18H2zM12 10v5M12 18h.1"/>',
 pin:'<path d="M12 21s-7-6-7-12a7 7 0 0 1 14 0c0 6-7 12-7 12z"/><circle cx="12" cy="9" r="2.500"/>'};
 
 // colour pairs for the icon tiles
-const TINT={red:["#ff7a7a","#e5484d"],orange:["#ffb25c","#f2761b"],gold:["#ffd45c","#e5a000"],green:["#5fd68b","#1f9d55"],teal:["#4fd6cf","#0d918c"],blue:["#6cb2ff","#2b6fe8"],indigo:["#8d86ff","#4f46e5"],purple:["#c08bff","#8b45e0"],pink:["#ff8cc6","#e0408c"],brown:["#d6a77a","#9c6b3f"],slate:["#9aa8bd","#5a677d"]};
+const TINT={red:["#ff6b6b","#ff2e55"],orange:["#ffb347","#ff7a1a"],gold:["#ffe14d","#ffc400"],green:["#9dff5c","#3ddc4b"],teal:["#5cfff0","#14d4c0"],blue:["#6cc0ff","#2f8cff"],indigo:["#a99bff","#7a5cff"],purple:["#d48bff","#b13cff"],pink:["#ff8ad0","#ff2e9a"],brown:["#e0b080","#c28040"],slate:["#b8b0cc","#7e7496"]};
 // which picture each name in the game gets: "glyph colour: name|name|..."
 const ART_OF={};
 `code indigo:Technology|Computer Science|Coding|Coding bootcamp|Junior coder|Build a website|App startup|IT support
@@ -146,7 +146,7 @@ const SKIN_RANGE={"Bangladesh":[2,5],"India":[2,5],"Pakistan":[2,4],"Nigeria":[5
 const skinFor=c=>{const [a,b]=SKIN_RANGE[c]||[0,6];return a+(Math.random()*(b-a+1)|0)};
 const HAIR=["#1d1a1a","#3a2418","#5d3a1f","#8a5a2b","#c99a4a","#a8442a","#14101c"];
 const SHIRT=["#4f46e5","#0d918c","#e5484d","#f2761b","#8b45e0","#2b6fe8","#1f9d55","#e0408c","#5a677d"];
-const BACK=["#e7e5ff","#ddf4f2","#ffe5e5","#ffeeda","#f0e4ff","#deecff","#e0f6e8","#ffe4f1"];
+const BACK=["#2d1b4e","#143a3a","#4a1830","#4a2c10","#3a1f5c","#10304d","#16402a","#5a1c40"];
 // the same seed always draws the same person; they grow up and go grey with age
 function face(seed,g,age,skin,mood=60,look=null){
   let s=(seed>>>0)||1;const rnd=n=>{s^=s<<13;s>>>=0;s^=s>>17;s^=s<<5;s>>>=0;return s%n};
