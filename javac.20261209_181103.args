@@ -1,0 +1,10 @@
+-nowarn
+-source
+8
+-target
+8
+-bootclasspath
+/usr/lib/android-sdk/platforms/android-23/android.jar
+-d
+/home/claude/siclef/build/classes
+/home/claude/siclef/app/java/com/siclef/game/MainActivity.java

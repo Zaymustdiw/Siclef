@@ -183,7 +183,7 @@ function warn(n){
 const penalty=()=>life.record.fired*.1+life.record.crimes*.25+Math.max(0,life.record.quits-2)*.06;
 let snap=null,popArt="";
 const measure=()=>({Happiness:life.stats[0],Health:life.stats[1],Smarts:life.stats[2],Looks:life.stats[3],Stress:life.stress,Money:life.money,Debt:life.debt,Grades:life.grades,Popularity:life.pop,
-  Performance:life.job?.perf,"Boss":life.job?.boss,Fame:life.special?.fame,...Object.fromEntries(SKILLS.map(k=>[k,life.skills[k]]))});
+  Performance:life.job?.perf,"Boss":life.job?.boss,Fame:life.special?.fame,Fans:life.special&&life.studio?.[life.special.name]?.fans,...Object.fromEntries(SKILLS.map(k=>[k,life.skills[k]]))});
 function popup(title,text,deltas,choices){
   $("pArt").innerHTML=popArt;popArt="";
   $("pTitle").textContent=title;$("pText").textContent=text;
@@ -251,6 +251,7 @@ function workYear(age,lines,delta){
   }
   jobYear(age,lines,delta);
   specialYear(age,lines,delta);
+  if(typeof studioYear==='function')studioYear(lines,delta);
   bizYear(lines,delta);
   if(life.debt&&age>=18&&!life.uni){
     life.debt=Math.round(life.debt*1.05);
@@ -366,7 +367,10 @@ function schoolActions(list){
       else if(label==="Make a new friend"&&!chance(.3+life.pop/140)){apply({h:-7,p:-4});done("I tried to make a friend but got brushed off.")}
       else if(label==="Skip class"&&chance(.4)){apply({g:-12,warn:1});done("I skipped class and got caught. That is a warning.")}
       else if(risk&&chance(risk[0])){apply(risk[2]);if(/prank|cheat/i.test(label))warn(label==="Cheat on a test"?2:1);done(risk[1])}
-      else{apply(fx);done(text)}
+      else{
+        if(label==="Make a new friend"){const q=person("friend",Math.max(4,life.age+between(-1,1)),{rel:between(50,68)});text=`I made a new friend in class, ${q.first}.`}
+        else if(label==="Help a classmate"){const q=life.people.filter(x=>x.role==="classmate"&&x.alive);if(q.length){const x=any(q);setRel(x,10);text=`I helped ${x.first} who was struggling.`}}
+        apply(fx);done(text)}
     },!canPay(cost))));
 }
 function enrol(name,kind,len,fee,skill,degree,need=0){
@@ -438,7 +442,7 @@ function jobsTab(){
       once("Work harder","hard",()=>{j.perf=clamp(j.perf+18);bump(0,-4);done("I put extra effort into my job.")}),
       once("Work overtime","over",()=>{const m=Math.round(j.pay*.08);life.money+=m;j.perf=clamp(j.perf+8);bump(1,-4);bump(0,-4);done(`I worked overtime and made an extra ${usd(m)}.`)}),
       once("Chat with the boss","boss",()=>{j.boss=clamp((j.boss??50)+14);done("I had a good chat with my boss.")}),
-      once("Befriend coworkers","mates",()=>{bump(0,8);done("I got closer to my coworkers.")}),
+      once("Befriend coworkers","mates",()=>{const q=life.people.filter(x=>x.role==="coworker"&&x.alive);let t="I got closer to my coworkers.";if(q.length){const x=any(q);setRel(x,10);t=`I got closer to ${x.first} at work.`}bump(0,8);done(t)}),
       once("Train on the job","train",()=>{j.perf=clamp(j.perf+10);bump(2,2);apply({sk:{Leadership:4}});done("I completed a training course at work.")}),
       once("Take a holiday","holiday",()=>{bump(0,14);bump(1,4);j.perf=clamp(j.perf-6);done("I took a well-earned holiday.")}),
       once("Ask for a raise","raise",()=>{
@@ -489,6 +493,7 @@ function careersTab(){
           if(sp.fame>=next[2]&&chance(.35+(sp.fame-next[2])/60+life.skills.Leadership/400)){sp.rank++;bump(0,18);done(`I won the election and became ${next[0].toLowerCase()}!`)}
           else{sp.fame=clamp(sp.fame-12);bump(0,-12);done(`I lost the race for ${next[0].toLowerCase()}.`)}},sp.fame<next[2]),
         free("Retire from this",()=>{life.special=null;done(`I left my career as ${c.name.toLowerCase()}.`)}))));
+    if(typeof studioView==='function')out.push(...studioView(sp,c));
   }
   for(const g of [...new Set(SPECIAL.map(c=>c.group))]){
     out.push(heading(g),box(...SPECIAL.filter(c=>c.group===g).map(c=>{
