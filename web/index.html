@@ -100,7 +100,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 #sheet{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
 #life.working #meters,#life.working .logwrap{display:none}
-#life.working #work{color:var(--accent);background:#ecebfd}
+.dock button[aria-current="true"]:not(#age){color:var(--accent);background:#ecebfd}
 #vitals{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center;margin:0 0 10px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;flex:none}
 #vitals .dots{display:flex;gap:5px;margin-top:4px}
 #vitals .dots i{width:14px;height:14px;border-radius:50%;background:var(--field);border:1px solid var(--line)}
@@ -117,8 +117,10 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .shead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 0 8px}
 #note{margin:0 16px 10px;padding:10px 14px;border-radius:14px;background:#ecebfd;color:var(--ink);font-weight:700;font-size:14px}
 #sSub{color:var(--muted)}
-#stabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0 0 10px;padding:4px;border-radius:99px;background:#ececf1;flex:none}
-#stabs .pill{border:0;background:none;padding:8px 0}
+#stabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin:0 0 10px;padding:4px;border-radius:99px;background:#ececf1;flex:none}
+#stabs .pill{border:0;background:none;padding:8px 0;min-width:0}
+#sbody .pill{max-width:100%;white-space:normal}
+#sheet #vitals:empty{display:none}
 #stabs .pill[aria-current="true"]{background:var(--surface);box-shadow:0 1px 4px #0000001f}
 .box,#sbody h3{flex:none}
 summary{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;list-style:none}
@@ -143,6 +145,33 @@ details>.pill{display:block}
 .box .actions{justify-content:flex-start;gap:8px}
 #sbody .pill,.shead .pill{padding:8px 14px;font-size:13px;flex:none}
 .pill:disabled{opacity:.4;cursor:default}
+.art{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:13px;color:#fff;box-shadow:inset 0 1px 0 #ffffff59,0 3px 8px #0000001f}
+.art svg{width:23px;height:23px;stroke-width:1.9}
+.art.small{width:24px;height:24px;border-radius:8px}
+.art.small svg{width:14px;height:14px;stroke-width:2.2}
+.art.big{width:76px;height:76px;border-radius:24px}
+.art.big svg{width:44px;height:44px;stroke-width:1.6}
+svg.face{width:48px;height:48px;flex:none;stroke:none;stroke-width:0;fill:initial;border-radius:50%}
+.line{display:flex;gap:10px;align-items:flex-start;margin:0 0 8px!important}
+.line .art{margin-top:0}
+.named b,.named small{display:block}
+.named{display:flex;align-items:center;gap:12px;min-width:0}
+.item .named{flex:1}
+summary .named b{display:block}
+.person{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:10px 14px;flex:none}
+.person.flat{border:0;padding:0}
+.person .info{display:flex;flex-direction:column;min-width:0;flex:1}
+.person small{color:var(--muted)}
+.rel{display:block;height:6px;border-radius:9px;background:var(--field);margin-top:5px;overflow:hidden}
+.rel i{display:block;height:100%}
+.profile{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;flex:none}
+.profile svg.face{width:104px;height:104px}
+.profile small{color:var(--muted)}
+#sbody .pill.back{align-self:flex-start;flex:none}
+#pArt{display:flex;justify-content:center;margin-bottom:12px}
+#pArt:empty{display:none}
+#pArt svg.face{width:84px;height:84px}
+#me svg.face{width:44px;height:44px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
@@ -199,6 +228,7 @@ details>.pill{display:block}
     <div class="brand"><svg class="logo" aria-hidden="true"><use href="#mark"/></svg><b>Siclef</b></div>
   </div>
   <div class="top">
+    <div id="me"></div>
     <div class="who"><h2 id="lName"></h2><p id="lStatus"></p></div>
     <div class="money"><span id="lMoney"></span><small>Bank balance</small></div>
   </div>
@@ -216,15 +246,15 @@ details>.pill{display:block}
   </div>
   <div class="dock">
     <button type="button" id="work"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V5h6v3M3 13h18"/></svg>Occupation</button>
-    <button type="button" data-wip="Assets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9H4zM10 20v-6h4v6"/></svg>Assets</button>
+    <button type="button" id="assets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9H4zM10 20v-6h4v6"/></svg>Assets</button>
     <button type="button" id="age"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Age</button>
-    <button type="button" data-wip="Relationships"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-4.6-8-10.4A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.6C20 15.4 12 20 12 20z"/></svg>Relationships</button>
+    <button type="button" id="people"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-4.6-8-10.4A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.6C20 15.4 12 20 12 20z"/></svg>Relationships</button>
     <button type="button" data-wip="Activities"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/></svg>Activities</button>
   </div>
 </div>
 <div id="toast" role="status" hidden></div>
 
-<dialog id="pop" aria-labelledby="pTitle"><h2 id="pTitle"></h2><p id="pText"></p><div class="deltas" id="pDelta"></div><div class="choices" id="pChoices"></div></dialog>
+<dialog id="pop" aria-labelledby="pTitle"><div id="pArt"></div><h2 id="pTitle"></h2><p id="pText"></p><div class="deltas" id="pDelta"></div><div class="choices" id="pChoices"></div></dialog>
 
 <dialog id="done"><h2 id="dTitle"></h2><p id="dText"></p><div class="actions"><button type="button" class="pill" id="close">Keep playing</button><button type="button" class="pill primary" id="restart">New life</button></div></dialog>
 
@@ -359,10 +389,11 @@ function saveLife(){try{life?localStorage.setItem("siclef.life",JSON.stringify(l
 function showLife(on){closeWork();$("app").hidden=on;$("life").hidden=!on}
 function entry(y){
   const s=document.createElement("section"),h=document.createElement("h3");
-  h.textContent="Age "+y.age;s.append(h,...y.lines.map(t=>{const p=document.createElement("p");p.textContent=t;return p}));
+  h.textContent="Age "+y.age;s.append(h,...y.lines.map(line));
   return s;
 }
 function drawLife(){
+  $("me").innerHTML=face(life.seed,life.gender,life.age,life.skin,life.dead?40:life.stats[0]);
   $("lName").textContent=(FLAGS[life.country]||"")+" "+life.name;
   $("lStatus").textContent=(!life.dead&&jobTitle()||status())+" · Age "+life.age;
   $("lMoney").textContent="$"+life.money.toLocaleString("en-US");
@@ -377,8 +408,11 @@ function openLife(){
 }
 function birth(){
   const first=$("first").value.trim(),c=$("country").value;
-  life={name:first+" "+$("last").value.trim(),country:c,family:radio("family"),talent:radio("talent"),age:0,money:0,dead:false,stats:[...stats],
+  life={name:first+" "+$("last").value.trim(),country:c,gender:{Male:"m",Female:"f"}[radio("gender")]||"x",family:radio("family"),talent:radio("talent"),age:0,money:0,dead:false,stats:[...stats],
     log:[{age:0,lines:[`I was born in ${$("city").value}, ${c} on ${$("day").value} ${$("month").value}.`,`My name is ${first} ${$("last").value.trim()}.`,`My family is ${WEALTH[radio("family")]}.`]}]};
+  upgrade();makeFamily();
+  const folks=life.people.filter(p=>p.role==="sibling").map(p=>p.first);
+  if(folks.length)life.log[0].lines.push(`I have ${folks.length===1?"a sibling":folks.length+" siblings"}: ${folks.join(", ")}.`);
   saveLife();openLife();
 }
 function ageUp(){
@@ -398,6 +432,7 @@ function ageUp(){
   }
   if(TALENT_LINES[life.talent]&&age>=7&&age<65&&Math.random()<.2){lines.push(TALENT_LINES[life.talent]);delta[0]+=6}
   workYear(age,lines,delta);
+  worldYear(age,lines,delta);
   if(!lines.length)lines.push("It was a quiet year.");
   if(age>50)delta[1]-=Math.floor((age-50)/10)+1;
   life.stats=life.stats.map((v,i)=>clamp(v+delta[i]));
@@ -422,7 +457,9 @@ document.querySelectorAll("[data-wip]").forEach(b=>b.onclick=()=>{
 });
 
 </script>
+<script src="art.js"></script>
 <script src="occupation.js"></script>
+<script src="world.js"></script>
 <script>
 (function start(){
   let d=null;try{d=JSON.parse(localStorage.getItem("siclef.draft"))}catch(e){}

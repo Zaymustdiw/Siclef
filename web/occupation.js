@@ -122,6 +122,10 @@ const VENTURES=[["Lemonade stand",8,80,.2,"Business"],["Online shop",13,800,.5,"
 
 /* ---------- state ---------- */
 function upgrade(){ // fills in fields that older saved lives do not have
+  const fresh=!life.people;
+  life.seed??=(Math.random()*2**31|0)+1;life.skin??=skinFor(life.country);life.gender??="x";
+  life.people??=[];life.nextId??=0;life.social??=0;life.assets??=[];life.funds??={};life.licence??=false;
+  const olderSave=fresh&&life.age>0;
   const born=(life.log[0].lines.find(l=>l.startsWith("My family is "))||"").slice(13,-1);
   life.family??=FAMILY.find(f=>f.toLowerCase()===born)||"Middle class";
   life.job??=null;life.uni??=null;life.degrees??=[];life.debt??=0;life.done??={};
@@ -130,6 +134,7 @@ function upgrade(){ // fills in fields that older saved lives do not have
   life.stress??=10;life.used??=0;life.cert??=true;life.record??={warnings:0,fired:0,quits:0,crimes:0};life.seen??={};life.pending??=null;
   life.clubs??=[];life.xp??={};life.special??=null;life.biz??=[];
   if(!life.skills){life.skills=Object.fromEntries(SKILLS.map(k=>[k,0]));(TALENT_SKILL[life.talent]||[]).forEach(k=>life.skills[k]=30)}
+  if(olderSave){makeFamily();life.people.forEach(p=>p.age+=life.age);life.people=life.people.filter(p=>p.age<90);sync()}
   if(life.uni&&!life.uni.name)life.uni={name:life.uni.major,kind:"University",len:4,fee:6000,year:life.uni.year,pays:life.uni.pays,degree:life.uni.major};
 }
 const jobTitle=()=>life.special?SPECIAL.find(c=>c.name===life.special.name).ranks[life.special.rank][0]:life.job?life.job.title:life.uni?life.uni.kind+" student":life.biz.length&&life.age>=18?"Business owner":null;
@@ -162,7 +167,7 @@ const canPay=cost=>!cost||familyPays(cost)||life.money>=cost;
 function pay(cost){if(cost&&!familyPays(cost))life.money-=cost}
 function record(text){
   life.log[life.log.length-1].lines.push(text);
-  const p=document.createElement("p");p.textContent=text;$("log").lastElementChild.append(p);
+  $("log").lastElementChild.append(line(text));
   $("log").scrollTop=$("log").scrollHeight;
 }
 /* ---------- time, stress and consequences ---------- */
@@ -176,10 +181,11 @@ function warn(n){
   else if(before<3&&rec.warnings>=3){life.grades=clamp(life.grades-15);record("I was suspended from school. Two more warnings and I am out.");bump(0,-8)}
 }
 const penalty=()=>life.record.fired*.1+life.record.crimes*.25+Math.max(0,life.record.quits-2)*.06;
-let snap=null;
+let snap=null,popArt="";
 const measure=()=>({Happiness:life.stats[0],Health:life.stats[1],Smarts:life.stats[2],Looks:life.stats[3],Stress:life.stress,Money:life.money,Debt:life.debt,Grades:life.grades,Popularity:life.pop,
   Performance:life.job?.perf,"Boss":life.job?.boss,Fame:life.special?.fame,...Object.fromEntries(SKILLS.map(k=>[k,life.skills[k]]))});
 function popup(title,text,deltas,choices){
+  $("pArt").innerHTML=popArt;popArt="";
   $("pTitle").textContent=title;$("pText").textContent=text;
   $("pDelta").replaceChildren(...deltas);$("pChoices").replaceChildren(...choices);
   if(!$("pop").open)$("pop").showModal();
@@ -197,7 +203,7 @@ function changes(){
 }
 const okay=()=>plain("OK",()=>$("pop").close(),false,"primary");
 function done(text){
-  record(text);saveLife();drawLife();if(!$("sheet").hidden)drawSheet();
+  sync();record(text);saveLife();drawLife();if(!$("sheet").hidden)drawSheet();
   popup("What happened",text,changes(),[okay()]);snap=null;
 }
 // effort tires you out, fun winds you down
@@ -313,7 +319,11 @@ const small=t=>el("small",{textContent:t});
 const box=(...kids)=>el("div",{className:"box"},...kids);
 const heading=t=>el("h3",{textContent:t});
 const row=(...kids)=>el("div",{className:"actions"},...kids);
-const item=(title,sub,btn)=>el("div",{className:"item"},el("div",{},el("b",{textContent:title}),small(sub)),btn);
+const named=(title,text)=>{
+  const words=el("div",{},el("b",{textContent:title}),text);
+  return ART_OF[title]?el("div",{className:"named"},artNode(tile(...ART_OF[title])),words):words;
+};
+const item=(title,sub,btn)=>el("div",{className:"item"},named(title,small(sub)),btn);
 const meter=(label,v)=>{const i=el("i");i.style.width=v+"%";return el("div",{className:"meter"},el("span",{},label,el("b",{textContent:v+"%"})),el("div",{},i))};
 const plain=(label,run,off,cls="")=>el("button",{type:"button",className:"pill "+cls,textContent:label,disabled:!!off,onclick:run});
 // most actions can be used once a year
@@ -330,7 +340,7 @@ const once=(label,key,run,off,time=1)=>plain(label,()=>{
 // things that take no time, like walking away
 const free=(label,run,off,cls)=>plain(label,()=>{snap=measure();run()},off,cls);
 function group(title,count,...kids){
-  const d=el("details",{className:"box",open:open.has(title)},el("summary",{},el("b",{textContent:title}),small(count)),...kids);
+  const d=el("details",{className:"box",open:open.has(title)},el("summary",{},named(title,""),small(count)),...kids);
   d.ontoggle=()=>d.open?open.add(title):open.delete(title);
   return d;
 }
@@ -544,6 +554,8 @@ function bizTab(){
 }
 const TABS={Study:studyTab,Jobs:jobsTab,Careers:careersTab,Business:bizTab};
 function drawSheet(){
+  if(screenName!=="work")return drawWorld();
+  $("sTitle").textContent="Occupation";
   const top=$("sbody").scrollTop,total=budget(),left=timeLeft();
   const stress=meter("Stress",life.stress);if(life.stress>=65)stress.classList.add("bad");
   $("vitals").replaceChildren(
@@ -556,12 +568,18 @@ function drawSheet(){
     `Record: warnings ${life.record.warnings} · firings ${life.record.fired} · offences ${life.record.crimes}`:"Clean record";
   $("sbody").replaceChildren(...TABS[tab]());$("sbody").scrollTop=top;
 }
-function closeWork(){$("sheet").hidden=true;$("life").classList.remove("working")}
+let screenName="work";
+const DOCK=["work","people","assets"];
+function closeWork(){$("sheet").hidden=true;$("life").classList.remove("working");DOCK.forEach(id=>$(id).removeAttribute("aria-current"))}
+function showScreen(name){
+  closeWork();screenName=name;
+  $("sheet").hidden=false;$("life").classList.add("working");$(name).setAttribute("aria-current","true");
+  drawSheet();$("sbody").scrollTop=0;
+}
 $("work").onclick=()=>{
   if(life.dead){ended();return}
-  if(!$("sheet").hidden){closeWork();return}
-  interview=pick_=null;open.clear();tab=life.age<18?"Study":"Jobs";
-  $("sheet").hidden=false;$("life").classList.add("working");drawSheet();$("sbody").scrollTop=0;
+  if(screenName==="work"&&!$("sheet").hidden){closeWork();return}
+  interview=pick_=null;open.clear();tab=life.age<18?"Study":"Jobs";showScreen("work");
 };
 $("sClose").onclick=closeWork;
 
@@ -624,6 +642,8 @@ const DILEMMAS=[
  ["Delete it",[[1,"Obviously a scam.",{}]]],["Pay the fee",[[1,"It was a scam and they emptied some of my account.",{m:-2500,h:-12}]]]]]];
 function dilemma(id){
   const d=DILEMMAS.find(x=>x[0]===id);if(!d){life.pending=null;return}
+  const [g,t]={toy:["gift","pink"],veg:["leaf","green"],bully:["people","red"],test:["book","blue"],party:["note","purple"],phone:["phone","slate"],wallet:["coin","brown"],boss_late:["case","indigo"],till:["bank","green"],credit:["chat","orange"],rival_offer:["trend","teal"],sick_work:["cross","red"],review:["star","gold"],cheap:["cart","orange"],tax:["coin","slate"],scandal:["camera","pink"],invest:["trend","gold"],lend:["coin","teal"],gym:["cross","green"],scam:["warn","red"]}[id]||["pin","indigo"];
+  popArt=tile(g,t,"art big");
   const [,,title,text,choices]=d;
   popup(title,text,[],choices.map(([label,outcomes])=>plain(label,()=>{
     let roll=Math.random()*outcomes.reduce((a,o)=>a+o[0],0);
