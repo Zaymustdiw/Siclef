@@ -167,7 +167,7 @@ function personActions(p){
   const out=[],n=p.first,adult=life.age>=18;
   const act=(label,run,off,cost)=>out.push(social(p,label,run,off,cost));
   const nice=(text,d,fx)=>{setRel(p,d);apply(fx);done(text)};
-  const pay_=(label,cost,run,off)=>act(`${label} (${usd(cost)})`,()=>{pay(cost);run()},off||!canPay(cost));
+  const pay_=(label,cost,run,off)=>act(`${label} (${familyPays(cost)?"family pays":usd(cost)})`,()=>{pay(cost);run()},off||!canPay(cost));
   if(p.role==="pet"){
     act("Play",()=>nice(`I played with ${n}.`,14,{h:7,st:-9}));
     act("Train",()=>Math.random()<.6?nice(`${n} learned something new.`,10,{h:5}):nice(`${n} ignored me completely.`,-4,{h:-3}));
@@ -176,14 +176,15 @@ function personActions(p){
     return out;
   }
   act("Spend time",()=>Math.random()<.85?nice(`I spent time with ${n}.`,between(8,15),{h:5,st:-6}):nice(`Spending time with ${n} ended in awkward silence.`,-5,{h:-4}));
-  act("Chat",()=>Math.random()<.4+p.rel/160?nice(`${n} and I had a great talk.`,8,{h:3}):nice(`${n} did not want to talk to me.`,-6,{h:-5}));
-  act("Compliment",()=>Math.random()<.8?nice(`${n} loved the compliment.`,7,{}):nice(`${n} thought I was being fake.`,-8,{h:-3}));
-  pay_("Give a gift",life.age<18?30:150,()=>nice(`I gave ${n} a gift.`,13,{h:3}));
+  act("Chat",()=>Math.random()<.4+p.rel/160?nice(`${n} and I had a great talk.`,8,{h:3}):nice(`${n} did not want to talk to me.`,-6,{h:-5}),life.age<3);
+  act("Compliment",()=>Math.random()<.8?nice(`${n} loved the compliment.`,7,{}):nice(`${n} thought I was being fake.`,-8,{h:-3}),life.age<3);
+  if(life.age<6)act("Share a toy",()=>nice(`I shared a toy with ${n}.`,11,{h:3}));
+  else pay_("Give a gift",life.age<18?30:150,()=>nice(`I gave ${n} a gift.`,13,{h:3}));
   act("Insult",()=>{
     setRel(p,-between(18,32));
     if(Math.random()<.35){if(life.age<18){warn(1);done(`I insulted ${n} and got a school warning.`)}else done((apply({h:-8,hp:-6}),`${n} did not take it well. It turned into an ugly row.`))}
     else done(`I insulted ${n}. ${p.trait==="calm"?"They just walked away.":"They are furious."}`);
-  });
+  },life.age<3);
   if(["mother","father"].includes(p.role)){
     act("Ask for money",()=>{
       if(Math.random()<p.rel/140){const m=Math.round({"Struggling":20,"Working class":80,"Middle class":250,"Wealthy":2000,"Filthy rich":25000}[life.family]*rnd(.5,1.5));setRel(p,-6);apply({m});done(`${n} gave me ${usd(m)}.`)}
