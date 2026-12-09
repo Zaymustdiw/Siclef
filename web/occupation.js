@@ -252,6 +252,7 @@ function workYear(age,lines,delta){
   jobYear(age,lines,delta);
   specialYear(age,lines,delta);
   if(typeof studioYear==='function')studioYear(lines,delta);
+  if(typeof lifeYear==='function')lifeYear(lines,delta);
   bizYear(lines,delta);
   if(life.debt&&age>=18&&!life.uni){
     life.debt=Math.round(life.debt*1.05);

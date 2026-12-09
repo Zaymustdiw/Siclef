@@ -193,6 +193,9 @@ summary .named b{display:block}
 #rFace svg.face{width:64px;height:64px}
 .chips.pro span{border:1px solid var(--line);background:var(--field);border-radius:99px;padding:6px 12px;font-size:14px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.jobrow{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 8px;padding:10px 12px;border:1px solid var(--line,#e6e6ee);border-radius:14px;background:var(--surface);text-align:left;font:inherit;color:inherit}
+.jobrow .jr{flex:1;min-width:0;display:flex;flex-direction:column}.jobrow .jr small{color:#6b6b80}.jobrow .chev{font-size:22px;color:#9a9ab0}.jobrow.locked{opacity:.6}
+.item .actions select{max-width:150px}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewBox="0 0 108 108"><rect width="108" height="108" rx="28" fill="#4f46e5" stroke="none"/><path d="M66 37C58 28 38 30 38 43C38 56 70 51 70 66C70 80 48 82 38 72" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/><circle cx="74.5" cy="33" r="7.5" fill="#ffb454"/></symbol></svg>
@@ -275,7 +278,7 @@ summary .named b{display:block}
     <button type="button" id="assets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9H4zM10 20v-6h4v6"/></svg>Assets</button>
     <button type="button" id="age"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Age</button>
     <button type="button" id="people"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-4.6-8-10.4A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.6C20 15.4 12 20 12 20z"/></svg>Relationships</button>
-    <button type="button" data-wip="Activities"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/></svg>Activities</button>
+    <button type="button" id="acts"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/></svg>Activities</button>
   </div>
 </div>
 <div id="toast" role="status" hidden></div>
@@ -488,6 +491,7 @@ document.querySelectorAll("[data-wip]").forEach(b=>b.onclick=()=>{
 <script src="world.js"></script>
 <script src="create.js"></script>
 <script src="studio.js"></script>
+<script src="life.js"></script>
 <script>
 (function start(){
   let d=null;try{d=JSON.parse(localStorage.getItem("siclef.draft"))}catch(e){}

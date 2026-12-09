@@ -30,7 +30,7 @@ page = re.sub(r'<link rel="stylesheet" href="https://fonts[^>]*>', lambda m: f"<
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
     '<style>body{margin:0}[hidden]{display:none!important}</style>' + page, encoding="utf-8")
 
-for script in ("occupation.js", "art.js", "world.js", "create.js", "studio.js"):
+for script in ("occupation.js", "art.js", "world.js", "create.js", "studio.js", "life.js"):
     shutil.copy(root / "web" / script, out / "assets" / script)
 
 jar = "/usr/lib/android-sdk/platforms/android-23/android.jar"
@@ -39,7 +39,7 @@ run("javac", "-nowarn", "-source", "8", "-target", "8", "-bootclasspath", jar,
 run("dalvik-exchange", "--dex", f"--output={out / 'classes.dex'}", out / "classes")
 run("aapt", "package", "-f", "-M", root / "app/AndroidManifest.xml", "-S", root / "app/res",
     "-A", out / "assets", "-I", jar, "--min-sdk-version", "24", "--target-sdk-version", "34",
-    "--version-code", "13", "--version-name", "0.11", "-F", out / "unsigned.apk")
+    "--version-code", "14", "--version-name", "0.12", "-F", out / "unsigned.apk")
 run("aapt", "add", "unsigned.apk", "classes.dex", cwd=out)
 run("zipalign", "-f", "4", out / "unsigned.apk", out / "aligned.apk")
 
