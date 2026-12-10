@@ -521,6 +521,7 @@ function ageUp(){
   if(life.dead){ended();return}
   closeWork();
   const age=++life.age,lines=[],delta=[0,0,0,0];
+  ENG.begin(age,lines,delta);
   if(age===6)lines.push("I started primary school.");
   if(age===12)lines.push("I started secondary school.");
   if(age===18)lines.push("I finished school. I am officially an adult.");
@@ -537,6 +538,7 @@ function ageUp(){
   worldYear(age,lines,delta);
   if(!lines.length)lines.push("It was a quiet year.");
   if(age>(life.span||70)-20)delta[1]-=Math.floor((age-(life.span||70)+20)/10)+1;
+  ENG.end(age,lines,delta);
   life.stats=life.stats.map((v,i)=>clamp(v+delta[i]));
   if(life.stats[1]<=0||(age>(life.span||70)&&Math.random()<(age-(life.span||70))/90)||age>=(life.span||70)+50){
     life.dead=true;lines.push(`I passed away at the age of ${age}.`);
@@ -568,6 +570,7 @@ document.querySelectorAll("[data-wip]").forEach(b=>b.onclick=()=>{
 <script src="life.js"></script>
 <script src="events.js"></script>
 <script src="eras.js"></script>
+<script src="engine.js"></script>
 <script src="music.js"></script>
 <script>
 (function start(){

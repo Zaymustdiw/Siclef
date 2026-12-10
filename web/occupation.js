@@ -181,7 +181,7 @@ function warn(n){
   if(before<5&&rec.warnings>=5){life.cert=false;life.clubs=[];life.grades=clamp(life.grades-30);record("I was expelled from school. I will not get a school certificate.");bump(0,-20)}
   else if(before<3&&rec.warnings>=3){life.grades=clamp(life.grades-15);record("I was suspended from school. Two more warnings and I am out.");bump(0,-8)}
 }
-const penalty=()=>life.record.fired*.1+life.record.crimes*.25+Math.max(0,life.record.quits-2)*.06;
+const penalty=()=>life.record.fired*.1+life.record.crimes*.25+Math.max(0,life.record.quits-2)*.06+(typeof ENG!=="undefined"?ENG.hirePenalty():0);
 let snap=null,popArt="";
 const measure=()=>({Happiness:life.stats[0],Health:life.stats[1],Smarts:life.stats[2],Looks:life.stats[3],Stress:life.stress,Money:life.money,Debt:life.debt,Grades:life.grades,Popularity:life.pop,
   Performance:life.job?.perf,"Boss":life.job?.boss,Fame:life.special?.fame,Fans:life.special&&life.studio?.[life.special.name]?.fans,...Object.fromEntries(SKILLS.map(k=>[k,life.skills[k]]))});
@@ -220,7 +220,7 @@ function workYear(age,lines,delta){
   if(life.stress>=90){lines.push("I burned out and needed weeks to recover.");delta[0]-=18;delta[1]-=14;life.stress=55;if(life.job)life.job.perf=clamp(life.job.perf-20);life.grades=clamp(life.grades-12)}
   else if(life.stress>=70){lines.push("Stress is wearing me down.");delta[0]-=8;delta[1]-=6}
   if(age>=19&&age<65&&!life.job&&!life.special&&!life.biz.length&&!life.uni&&!(/Wealthy|rich/.test(life.family)&&age<26)){
-    const cost=7000;
+    const cost=Math.round(7000*(life.eng?.eco?.cpi||1));
     if(life.money>=cost){life.money-=cost;lines.push(`With no income, living cost me ${usd(cost)}.`);delta[0]-=5}
     else{life.debt+=cost-life.money;life.money=0;lines.push("With no income, I fell behind on bills and borrowed to get by.");delta[0]-=10;delta[1]-=1}
   }
@@ -256,7 +256,7 @@ function workYear(age,lines,delta){
   if(typeof lifeYear==='function')lifeYear(lines,delta);
   bizYear(lines,delta);
   if(life.debt&&age>=18&&!life.uni){
-    life.debt=Math.round(life.debt*1.05);
+    life.debt=Math.round(life.debt*(1+(typeof ENG!=="undefined"?ENG.loanRate():.05)));
     const due=Math.min(life.money,life.debt,Math.max(1000,Math.round(life.debt*.12)));
     life.money-=due;life.debt-=due;if(!life.debt)lines.push("I paid off all my loans.");
   }
