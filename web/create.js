@@ -35,12 +35,21 @@ $("lookBody").innerHTML=
   `<div class="lookbox"><div id="lookFace"></div><button type="button" class="pill" id="shuffle">Shuffle look</button></div>`+
   slider("height","Height")+slider("weight","Weight")+
   `<fieldset><legend>Skin tone</legend>${chips("skin",SKIN.map((c,i)=>[i,"Skin tone "+(i+1),c]),true)}</fieldset>`+
-  `<fieldset><legend>Hair style</legend>${chips("hairs",[[0,"Style 1"],[1,"Style 2"],[2,"Style 3"],[3,"Style 4"]])}</fieldset>`+
+  `<fieldset><legend>Hair style</legend>${chips("hairs",HAIR_STYLES.map((n,i)=>[i,n]))}</fieldset>`+
   `<fieldset><legend>Hair length</legend>${chips("hairl",[[0,"Short"],[1,"Long"]])}</fieldset>`+
   `<fieldset><legend>Hair colour</legend>${chips("hairc",HAIRC.map(([n,c])=>[c,n,c]),true)}</fieldset>`+
   `<fieldset><legend>Eye colour</legend>${chips("eyec",EYEC.map(([n,c])=>[c,n,c]),true)}</fieldset>`+
   `<fieldset><legend>Glasses</legend>${chips("glasses",[[1,"Yes"],[0,"No"]])}</fieldset>`+
-  `<fieldset><legend>Facial hair</legend>${chips("beard",[[1,"Yes"],[0,"No"]])}</fieldset>`;
+  `<fieldset><legend>Facial hair</legend>${chips("beard",[[1,"Yes"],[0,"No"]])}</fieldset>`+
+  `<fieldset><legend>Face shape</legend>${chips("shape",SHAPES.map((n,i)=>[i,n]))}</fieldset>`+
+  `<fieldset><legend>Eyebrows</legend>${chips("brow",BROWS.map((n,i)=>[i,n]))}</fieldset>`+
+  `<fieldset><legend>Freckles</legend>${chips("freckles",[[1,"Yes"],[0,"No"]])}</fieldset>`+
+  `<fieldset><legend>Earrings</legend>${chips("ear",[[1,"Yes"],[0,"No"]])}</fieldset>`+
+  `<fieldset><legend>Headwear</legend>${chips("hat",HATS.map((n,i)=>[i,n]))}</fieldset>`+
+  `<fieldset><legend>Outfit</legend>${chips("outfit",OUTFITS.map((n,i)=>[i,n]))}</fieldset>`+
+  `<fieldset><legend>Makeup</legend>${chips("makeup",[["#d04a7a","Rose"],["#7a4ad0","Violet"],["#2aa6a0","Teal"],["#222233","Smoky"],["none","None"]])}</fieldset>`+
+  `<fieldset><legend>Scar</legend>${chips("scar",[[1,"Yes"],[0,"No"]])}</fieldset>`+
+  `<fieldset id="raceSet" hidden><legend>Race</legend>${chips("race",RACES.map(n=>[n,n]))}</fieldset>`;
 $("bornBody").innerHTML=`<label>Hometown type${""}</label>`.replace(/^.*$/,"")+
   `<fieldset><legend>Hometown type</legend>${chips("town",TOWN.map(t=>[t,t]))}</fieldset>`+slider("sibs","Siblings")+
   `<label>Born<select id="born"></select></label>`;
@@ -70,7 +79,7 @@ function resolve(){
   const picked=[...document.querySelectorAll("[name=trait]:checked")].map(x=>x.value);
   const pickv=(id,i)=>sl(id)?sl(id)-1:tal[i];
   return {g,skin,height,weight,
-    look:{hair:hairCol,style:val("hairs")!=null?+val("hairs"):styleR,len:val("hairl")!=null?+val("hairl"):-1,eye:val("eyec")||EYEC[eyeR*6|0][1],glasses:val("glasses")!=null?+val("glasses"):glassR,beard:val("beard")!=null?+val("beard"):beardR},
+    look:{hair:hairCol,style:val("hairs")!=null?+val("hairs"):styleR,len:val("hairl")!=null?+val("hairl"):-1,eye:val("eyec")||EYEC[eyeR*6|0][1],glasses:val("glasses")!=null?+val("glasses"):glassR,beard:val("beard")!=null?+val("beard"):beardR,shape:val("shape")!=null?+val("shape"):-1,brow:val("brow")!=null?+val("brow"):-1,freckles:val("freckles")!=null?+val("freckles"):-1,ear:val("ear")!=null?+val("ear"):-1,hat:val("hat")!=null?+val("hat"):0,outfit:val("outfit")!=null?+val("outfit"):-1,makeup:val("makeup")&&val("makeup")!=="none"?val("makeup"):null,scar:val("scar")?+val("scar"):0,race:val("race")&&eraNow()==="Fantasy"?val("race"):"Human"},
     traits:picked.length?picked:tr,hobby:sel("hobby")||hobbyR,dream:sel("dream")||dreamR,blood:sel("blood")||bloodR,hand:val("hand")||handR,town:val("town")||townR,born:sel("born")||bornR,
     sibs:sl("sibs")?sl("sibs")-1:sibR,luck:pickv("luck",0),athletic:pickv("athletic",1),creative:pickv("creative",2),charisma:pickv("charisma",3)};
 }
@@ -98,7 +107,7 @@ $("shuffle").onclick=()=>{seedX=(Math.random()*2**31|0)+1;refresh();save()};
 
 /* ---------- saving, restoring and randomising the form ---------- */
 FIELDS.push("nick");
-const RADIO_X=["skin","hairs","hairl","hairc","eyec","glasses","beard","hand","town"],SEL_X=["hobby","dream","blood","born"];
+const RADIO_X=["skin","hairs","hairl","hairc","eyec","glasses","beard","hand","town","shape","brow","freckles","ear","hat","outfit","makeup","scar","race","era"],SEL_X=["hobby","dream","blood","born"];
 const save0=save;
 save=function(){
   save0();
@@ -135,7 +144,7 @@ const BIRTH_WHERE=Object.fromEntries(BORN);
 let pending=null;
 function creationPre(L){
   const r=pending=resolve();
-  L.seed=seedX;L.skin=r.skin;L.look=r.look;L.sibCount=r.sibs;L.luck=r.luck;L.nick=$("nick").value.trim();
+  L.era=eraNow();L.race=r.look.race;L.seed=seedX;L.skin=r.skin;L.look=r.look;L.sibCount=r.sibs;L.luck=r.luck;L.nick=$("nick").value.trim();
   L.height=r.height;L.weight=r.weight;L.traits=r.traits;L.hobby=r.hobby;L.dream=r.dream;L.blood=r.blood;L.hand=r.hand;L.town=r.town;L.born=r.born;
   L.zodiac=zodiac();
 }

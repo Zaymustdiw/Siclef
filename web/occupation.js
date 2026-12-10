@@ -1,5 +1,6 @@
 /* Occupation: study, jobs, special careers and businesses. Loaded after the main script. */
-const usd=n=>(n<0?"-$":"$")+Math.abs(Math.round(n)).toLocaleString("en-US");
+var CURRENCY="$";
+const usd=n=>(n<0?"-":"")+CURRENCY+Math.abs(Math.round(n)).toLocaleString("en-US");
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const chance=p=>Math.random()<p+(((typeof life!=="undefined"&&life&&life.luck!=null)?life.luck:50)-50)/700;
 const SKILLS=["Maths","Science","Language","Computing","Art","Music","Sports","Acting","Cooking","Writing","Business","Leadership"];
@@ -496,8 +497,8 @@ function careersTab(){
         free("Retire from this",()=>{life.special=null;done(`I left my career as ${c.name.toLowerCase()}.`)}))));
     if(typeof studioView==='function')out.push(...studioView(sp,c));
   }
-  for(const g of [...new Set(SPECIAL.map(c=>c.group))]){
-    out.push(heading(g),box(...SPECIAL.filter(c=>c.group===g).map(c=>{
+  for(const g of [...new Set(SPECIAL.filter(c=>!c.era||c.era===life.era).map(c=>c.group))]){
+    out.push(heading(g),box(...SPECIAL.filter(c=>c.group===g&&(!c.era||c.era===life.era)).map(c=>{
       const miss=life.record.crimes&&c.group==="Public service"?"Your record rules this out":a<c.age?"From age "+c.age:a>(c.max||70)?"Too old to start":lacking(c.req);
       const on=sp?.name===c.name;
       return item(c.name,on?"Your current career":miss||c.ranks.map(x=>x[0]).join(" → "),once(on?"Current":"Try out","try:"+c.name,()=>{

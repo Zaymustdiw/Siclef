@@ -321,7 +321,7 @@ function assetsView(){
         life.money-=80;life.triedDrive=a;const [q,r,...w]=any(ROAD);
         quiz={q,opts:[[r,true],...w.map(x=>[x,false])].sort(()=>Math.random()-.5)};saveLife();drawLife();drawSheet()},a<18||life.money<80||life.triedDrive===a))));
   }
-  out.push(...SHOP.filter(s=>s[1]===atab).map(s=>{
+  out.push(...SHOP.filter(s=>s[1]===atab&&(!s[10]||s[10]===life.era)).map(s=>{
     const [name,group,g,t,price,upkeep,,,,min]=s,motor=group==="Vehicles"&&!["Bicycle","Yacht","Private jet"].includes(name);
     const miss=a<min?`From age ${min}`:motor&&!life.licence?"Needs a licence":"";
     const big=price>=3000;

@@ -86,7 +86,7 @@ const WORLD=[
 ["heat","A record heatwave hits.",.05,{hp:-3,h:-3}],["fest","A huge festival is held in the city.",.06,{h:6,p:2}],["tech","A new gadget changes how everyone lives.",.05,{h:3,sk:{Computing:2}}],
 ["cup","The national team wins a big tournament. The whole country celebrates.",.05,{h:8}],["election","A tense election dominates the news.",.06,{st:6}],["war","A distant war sends prices up.",.03,{st:8,mult:.93}],["quake","A storm damages homes in your area.",.03,{homeDmg:true,st:8}]];
 function newsYear(lines,delta){
-  const ev=WORLD.filter(w=>Math.random()<w[2]);
+  const ev=WORLD.filter(w=>(!w[4]||w[4]===life.era)&&Math.random()<w[2]);
   for(const [,txt,,fx] of ev.slice(0,2)){
     lines.push(txt);
     if(fx.hp)delta[1]=(delta[1]||0)+fx.hp;if(fx.h)delta[0]+=fx.h;if(fx.st)life.stress=clamp(life.stress+fx.st);
