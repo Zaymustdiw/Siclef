@@ -11,7 +11,7 @@ JS="""(E)=>{
  ok(a.join()===b.join(),"rng not reproducible");ok(a.every(x=>x>=0&&x<1),"rng out of range");
  let y=0;
  while(!life.dead&&y<110){
-   if(life.age>=6&&Math.random()<.5){for(const n of ["people","assets","acts","work"]){$(n).onclick();const bs=[...document.querySelectorAll("#sbody button:not(:disabled)")];if(bs.length)bs[Math.random()*bs.length|0].click();answer()}closeWork()}
+   if(life.age>=6&&Math.random()<.5){for(const n of ["people","assets","acts","work"]){$(n).onclick();if(n==="acts"){actTab=ACT_TABS[Math.random()*ACT_TABS.length|0];drawSheet()}const bs=[...document.querySelectorAll("#sbody button:not(:disabled)")];if(bs.length)bs[Math.random()*bs.length|0].click();answer()}closeWork()}
    ageUp();answer();y++;out.years++;
    const e=life.eng,eco=e.eco;
    ok(Number.isFinite(eco.cpi)&&eco.cpi>0.5&&eco.cpi<200,"cpi "+eco.cpi);
